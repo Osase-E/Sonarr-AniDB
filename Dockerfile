@@ -8,8 +8,7 @@ FROM --platform=$BUILDPLATFORM node:22-bookworm AS ui
 WORKDIR /build
 COPY package.json yarn.lock .yarnrc tsconfig.json vite.config.ts ./
 RUN yarn install --frozen-lockfile --network-timeout 600000
-COPY frontend ./frontend
-COPY src/NzbDrone.Core/Localization ./src/NzbDrone.Core/Localization
+COPY . .
 RUN yarn build
 
 # ---- Backend ----
