@@ -15,6 +15,7 @@ Sonarr gets all of its series data from TheTVDB (through Sonarr's SkyHook servic
 2. In Sonarr, open **Settings → Metadata Source → AniDB**, turn on **Use AniDB as Fallback**, enter the client name and version, and save.
 3. Optional:
    - **Always Include AniDB Results** adds AniDB results to every search, not only when TheTVDB returns nothing.
+   - **Search AniDB Only** skips TheTVDB, so Add Series only shows AniDB results. This is useful for a separate Sonarr that's only for anime.
    - **Username / Password** can normally stay empty. Restricted (18+) entries load without logging in (tested December 2026). AniDB's HTTP API is plain HTTP, so if you do fill these in, use a password you don't use anywhere else.
 
 ## How it works

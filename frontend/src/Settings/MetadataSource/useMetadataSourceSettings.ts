@@ -9,6 +9,7 @@ export interface MetadataSourceSettingsModel {
   preferredMetadataLanguage: number;
   aniDbEnabled: boolean;
   aniDbAlwaysSearch: boolean;
+  aniDbOnly: boolean;
   aniDbClientName: string;
   aniDbClientVersion: number;
   aniDbUsername: string;

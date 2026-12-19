@@ -124,6 +124,18 @@ function MetadataSourceSettings() {
                 </FormRow>
 
                 <FormRow>
+                  <FormLabel>{translate('AniDbOnly')}</FormLabel>
+
+                  <FormInputHelpText text={translate('AniDbOnlyHelpText')} />
+                  <FormInput
+                    type={inputTypes.CHECK}
+                    name="aniDbOnly"
+                    onChange={handleInputChange}
+                    {...settings.aniDbOnly}
+                  />
+                </FormRow>
+
+                <FormRow>
                   <FormLabel>{translate('AniDbClientName')}</FormLabel>
 
                   <FormInputHelpText

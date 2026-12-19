@@ -10,6 +10,7 @@ public class MetadataSourceSettingsResource : RestResource
     public int PreferredMetadataLanguage { get; set; }
     public bool AniDbEnabled { get; set; }
     public bool AniDbAlwaysSearch { get; set; }
+    public bool AniDbOnly { get; set; }
     public string? AniDbClientName { get; set; }
     public int AniDbClientVersion { get; set; }
     public string? AniDbUsername { get; set; }
@@ -25,6 +26,7 @@ public static class MetadataSourceSettingsResourceMapper
             PreferredMetadataLanguage = model.PreferredMetadataLanguage,
             AniDbEnabled = model.AniDbEnabled,
             AniDbAlwaysSearch = model.AniDbAlwaysSearch,
+            AniDbOnly = model.AniDbOnly,
             AniDbClientName = model.AniDbClientName,
             AniDbClientVersion = model.AniDbClientVersion,
             AniDbUsername = model.AniDbUsername,

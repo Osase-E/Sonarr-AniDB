@@ -102,6 +102,8 @@
   "AniDbCredentialsHelpText": "Optional, usually not needed. AniDB's HTTP API is unencrypted, so use a password you don't use elsewhere",
   "AniDbEnabled": "Use AniDB as Fallback",
   "AniDbEnabledHelpText": "Search AniDB when TheTVDB has no results. Series added from AniDB keep using AniDB for their metadata",
+  "AniDbOnly": "Search AniDB Only",
+  "AniDbOnlyHelpText": "Only show AniDB results when adding series, TheTVDB is not searched",
   "AniDbPassword": "AniDB Password",
   "AniDbUsername": "AniDB Username",
   "Anime": "Anime",

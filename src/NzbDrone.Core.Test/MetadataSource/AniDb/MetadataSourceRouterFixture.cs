@@ -116,6 +116,17 @@ namespace NzbDrone.Core.Test.MetadataSource.AniDb
         }
 
         [Test]
+        public void should_only_search_anidb_when_anidb_only()
+        {
+            Mocker.GetMock<IConfigService>().SetupGet(c => c.AniDbOnly).Returns(true);
+            GivenTvdbResults(_tvdbSeries);
+
+            Subject.SearchForNewSeries("something", Language.English).Should().Equal(_aniDbSeries);
+
+            Mocker.GetMock<ISkyHookProxy>().Verify(s => s.SearchForNewSeries(It.IsAny<string>(), It.IsAny<Language>()), Times.Never());
+        }
+
+        [Test]
         public void should_not_search_anidb_for_tvdb_id_searches()
         {
             GivenTvdbResults();

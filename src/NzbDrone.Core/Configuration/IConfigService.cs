@@ -79,6 +79,7 @@ namespace NzbDrone.Core.Configuration
         // AniDB fallback metadata source
         bool AniDbEnabled { get; set; }
         bool AniDbAlwaysSearch { get; set; }
+        bool AniDbOnly { get; set; }
         string AniDbClientName { get; set; }
         int AniDbClientVersion { get; set; }
         string AniDbUsername { get; set; }

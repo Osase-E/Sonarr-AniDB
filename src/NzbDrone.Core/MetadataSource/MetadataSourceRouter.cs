@@ -68,6 +68,11 @@ namespace NzbDrone.Core.MetadataSource
                 return _skyHookProxy.SearchForNewSeries(title, language);
             }
 
+            if (_configService.AniDbOnly)
+            {
+                return SearchAniDb(title, language);
+            }
+
             List<Series> results;
 
             try

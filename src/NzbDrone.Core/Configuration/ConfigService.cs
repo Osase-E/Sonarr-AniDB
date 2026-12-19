@@ -410,6 +410,13 @@ namespace NzbDrone.Core.Configuration
             set { SetValue("AniDbAlwaysSearch", value); }
         }
 
+        public bool AniDbOnly
+        {
+            get { return GetValueBoolean("AniDbOnly", false); }
+
+            set { SetValue("AniDbOnly", value); }
+        }
+
         public string AniDbClientName
         {
             get { return GetValue("AniDbClientName", string.Empty); }
