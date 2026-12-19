@@ -68,6 +68,26 @@ namespace NzbDrone.Core.Test.TvTests
         }
 
         [Test]
+        public void should_add_anidb_series_as_anime()
+        {
+            var newSeries = new Series
+            {
+                TvdbId = -5,
+                RootFolderPath = @"C:\Test\TV",
+                Language = Language.English,
+                SeriesType = SeriesTypes.Standard
+            };
+
+            _fakeSeries.TvdbId = -5;
+            GivenValidSeries(newSeries.TvdbId);
+            GivenValidPath();
+
+            var series = Subject.AddSeries(newSeries);
+
+            series.SeriesType.Should().Be(SeriesTypes.Anime);
+        }
+
+        [Test]
         public void should_have_proper_path()
         {
             var newSeries = new Series

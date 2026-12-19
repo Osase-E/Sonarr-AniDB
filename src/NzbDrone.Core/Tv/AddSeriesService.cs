@@ -9,6 +9,7 @@ using NzbDrone.Common.EnsureThat;
 using NzbDrone.Common.Extensions;
 using NzbDrone.Core.Exceptions;
 using NzbDrone.Core.MetadataSource;
+using NzbDrone.Core.MetadataSource.AniDb;
 using NzbDrone.Core.Organizer;
 using NzbDrone.Core.Parser;
 
@@ -128,6 +129,12 @@ namespace NzbDrone.Core.Tv
             newSeries.Seasons = newSeries.Seasons != null && newSeries.Seasons.Any() ? newSeries.Seasons : series.Seasons;
 
             series.ApplyChanges(newSeries);
+
+            // AniDB numbers episodes absolutely and indexers often only support anime categories for them
+            if (AniDbIds.IsAniDbSeriesId(series.TvdbId))
+            {
+                series.SeriesType = SeriesTypes.Anime;
+            }
 
             return series;
         }

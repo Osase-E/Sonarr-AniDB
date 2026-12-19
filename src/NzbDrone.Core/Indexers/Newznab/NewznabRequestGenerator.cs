@@ -468,7 +468,16 @@ namespace NzbDrone.Core.Indexers.Newznab
 
             foreach (var queryTitle in queryTitles)
             {
-                if (seasonQueryTitles.Contains(queryTitle, StringComparer.InvariantCultureIgnoreCase))
+                if (searchCriteria.Series.TvdbId < 0)
+                {
+                    // AniDB series only have one season, so a plain title search finds all of its releases
+                    // and also works with indexers that don't support tv-search.
+                    pageableRequests.Add(GetPagedRequests(MaxPages,
+                        Settings.AnimeCategories,
+                        "search",
+                        $"&q={NewsnabifyTitle(queryTitle)}"));
+                }
+                else if (seasonQueryTitles.Contains(queryTitle, StringComparer.InvariantCultureIgnoreCase))
                 {
                     // A season title alias already identifies the season, no need to add a season number.
                     pageableRequests.Add(GetPagedRequests(MaxPages,
