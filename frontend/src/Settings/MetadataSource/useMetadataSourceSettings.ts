@@ -7,6 +7,12 @@ import {
 
 export interface MetadataSourceSettingsModel {
   preferredMetadataLanguage: number;
+  aniDbEnabled: boolean;
+  aniDbAlwaysSearch: boolean;
+  aniDbClientName: string;
+  aniDbClientVersion: number;
+  aniDbUsername: string;
+  aniDbPassword: string;
 }
 
 const PATH = '/settings/metadata';

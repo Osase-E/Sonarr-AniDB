@@ -1,0 +1,16 @@
+# Example compose file for Sonarr with AniDB fallback.
+# Replaces the image line of an existing Sonarr service; the config folder is compatible with upstream Sonarr v4/v5.
+services:
+  sonarr:
+    build: https://github.com/Osase-E/Sonarr-AniDB.git#develop
+    image: sonarr-anidb:latest
+    container_name: sonarr
+    ports:
+      - "8989:8989"
+    volumes:
+      - ./config:/config
+      - /path/to/tv:/tv
+      - /path/to/downloads:/downloads
+    environment:
+      - TZ=Etc/UTC
+    restart: unless-stopped

@@ -13,6 +13,7 @@ import SeriesGenres from 'Series/SeriesGenres';
 import SeriesPoster from 'Series/SeriesPoster';
 import useExistingSeries from 'Series/useExistingSeries';
 import { useMetadataSourceSettingsValues } from 'Settings/MetadataSource/useMetadataSourceSettings';
+import getSeriesMetadataUrl from 'Utilities/Series/getSeriesMetadataUrl';
 import getSeriesPath from 'Utilities/Series/getSeriesPath';
 import translate from 'Utilities/String/translate';
 import AddNewSeriesModal from './AddNewSeriesModal';
@@ -150,7 +151,7 @@ function AddNewSeriesSearchResult({ series }: AddNewSeriesSearchResultProps) {
 
               <Link
                 className={styles.tvdbLink}
-                to={`https://www.thetvdb.com/?tab=series&id=${tvdbId}`}
+                to={getSeriesMetadataUrl(tvdbId)}
                 aria-label={translate('ViewSeriesOnTvdb', { title })}
                 onPress={handleTvdbLinkPress}
               >

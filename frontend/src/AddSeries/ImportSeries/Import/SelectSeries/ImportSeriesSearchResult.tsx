@@ -4,6 +4,7 @@ import IconButton from 'Components/Link/IconButton';
 import Link from 'Components/Link/Link';
 import { icons } from 'Helpers/Props';
 import useExistingSeries from 'Series/useExistingSeries';
+import getSeriesMetadataUrl from 'Utilities/Series/getSeriesMetadataUrl';
 import translate from 'Utilities/String/translate';
 import ImportSeriesTitle from './ImportSeriesTitle';
 import styles from './ImportSeriesSearchResult.module.css';
@@ -69,7 +70,7 @@ function ImportSeriesSearchResult({
           iconClassName={styles.tvdbLinkIcon}
           name={icons.EXTERNAL_LINK}
           size={16}
-          to={`https://www.thetvdb.com/?tab=series&id=${tvdbId}`}
+          to={getSeriesMetadataUrl(tvdbId)}
           title={translate('ViewSeriesOnTvdb', { title })}
           aria-label={translate('ViewSeriesOnTvdb', { title })}
         />

@@ -76,6 +76,14 @@ namespace NzbDrone.Core.Configuration
         int UILanguage { get; set; }
         int PreferredMetadataLanguage { get; set; }
 
+        // AniDB fallback metadata source
+        bool AniDbEnabled { get; set; }
+        bool AniDbAlwaysSearch { get; set; }
+        string AniDbClientName { get; set; }
+        int AniDbClientVersion { get; set; }
+        string AniDbUsername { get; set; }
+        string AniDbPassword { get; set; }
+
         // Internal
         bool CleanupMetadataImages { get; set; }
         string PlexClientIdentifier { get; }

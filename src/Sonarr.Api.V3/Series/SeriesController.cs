@@ -101,7 +101,7 @@ namespace Sonarr.Api.V3.Series
                 .SetValidator(qualityProfileExistsValidator);
 
             PostValidator.RuleFor(s => s.Title).NotEmpty();
-            PostValidator.RuleFor(s => s.TvdbId).GreaterThan(0).SetValidator(seriesExistsValidator);
+            PostValidator.RuleFor(s => s.TvdbId).NotEqual(0).SetValidator(seriesExistsValidator);
         }
 
         [HttpGet]

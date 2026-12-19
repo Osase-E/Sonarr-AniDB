@@ -3,6 +3,9 @@ import ClipboardButton from 'Components/Link/ClipboardButton';
 import Link from 'Components/Link/Link';
 import { kinds, sizes } from 'Helpers/Props';
 import Series from 'Series/Series';
+import getSeriesMetadataUrl, {
+  isAniDbSeries,
+} from 'Utilities/Series/getSeriesMetadataUrl';
 import translate from 'Utilities/String/translate';
 import styles from './SeriesDetailsLinks.module.css';
 
@@ -23,11 +26,17 @@ function SeriesDetailsLinks(props: SeriesDetailsLinksProps) {
   const links = useMemo(() => {
     const validLinks: SeriesDetailsLink[] = [];
 
-    if (tvdbId) {
+    if (tvdbId && isAniDbSeries(tvdbId)) {
+      validLinks.push({
+        externalId: -tvdbId,
+        name: 'AniDB',
+        url: getSeriesMetadataUrl(tvdbId),
+      });
+    } else if (tvdbId) {
       validLinks.push({
         externalId: tvdbId,
         name: 'TheTVDB',
-        url: `https://www.thetvdb.com/?tab=series&id=${tvdbId}`,
+        url: getSeriesMetadataUrl(tvdbId),
       });
     }
 

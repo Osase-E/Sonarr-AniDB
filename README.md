@@ -1,3 +1,61 @@
+# Sonarr + AniDB fallback (unofficial fork)
+
+> This is an unofficial fork of [Sonarr](https://github.com/Sonarr/Sonarr). It is not supported by the Sonarr team, so please don't report problems with it upstream.
+
+Sonarr gets all of its series data from TheTVDB (through Sonarr's SkyHook service), so anime that isn't on TheTVDB can't be added. This fork adds **AniDB as a fallback metadata source**:
+
+- When a search on TheTVDB returns nothing, Sonarr also searches AniDB's title list and shows those results.
+- `anidb:<id>` (for example `anidb:1`) in the Add Series search looks up an AniDB id directly.
+- Series added from AniDB are added as **Anime** series and keep refreshing from AniDB: episode list, titles, air dates, poster and overview.
+- Indexer searches, RSS, grabbing and importing work the same as for any other anime series. Indexers are searched by title, not TVDB id.
+
+## Setup
+
+1. Register an **HTTP API client** on AniDB: log in, then go to *Settings → Client → Add new client* (<https://anidb.net/software/add>). Pick a lowercase name such as `mysonarr` and version `1`. AniDB rejects requests from unregistered clients.
+2. In Sonarr, open **Settings → Metadata Source → AniDB**, turn on **Use AniDB as Fallback**, enter the client name and version, and save.
+3. Optional:
+   - **Always Include AniDB Results** adds AniDB results to every search, not only when TheTVDB returns nothing.
+   - **Username / Password** are only needed if AniDB refuses to return restricted (18+) entries without logging in. AniDB's HTTP API is plain HTTP, so use a password you don't use anywhere else.
+
+## How it works
+
+- AniDB series are stored with a **negative `tvdbId`** (the AniDB id with a minus sign, so AniDB 1234 becomes `-1234`). TheTVDB never uses negative ids, so no database migration is needed, and the database still opens in upstream Sonarr. Upstream Sonarr just can't refresh those series.
+- Regular episodes go into season 1, numbered absolutely. AniDB specials (`S1`, `S2`…) go into season 0. Credits, trailers and parodies are skipped.
+- AniDB's limits are respected:
+  - The title list (`anime-titles.xml.gz`) is downloaded at most once a day and cached in `<AppData>/AniDB/`.
+  - Each anime's data is cached for 24 hours in `<AppData>/AniDB/anime/`.
+  - API requests are spaced at least 2.5 seconds apart.
+  - If AniDB reports a ban, requests pause for 6 hours.
+  - If AniDB is unreachable, the cached data is used.
+- Search results only load full details (poster, year, overview) for the top 3 matches, to keep the number of API requests down. The rest show the title only until they are added.
+
+The code is in `src/NzbDrone.Core/MetadataSource/AniDb/` and `src/NzbDrone.Core/MetadataSource/MetadataSourceRouter.cs`.
+
+## Running it
+
+**Docker** (builds from source; the config folder is compatible with upstream Sonarr):
+
+```bash
+git clone https://github.com/Osase-E/Sonarr-AniDB.git
+cd Sonarr-AniDB
+docker build -t sonarr-anidb .
+docker run -d --name sonarr -p 8989:8989   -v /path/to/config:/config -v /path/to/tv:/tv -v /path/to/downloads:/downloads   sonarr-anidb
+```
+
+Or with Docker Compose, see [`docker-compose.anidb.yml`](docker-compose.anidb.yml).
+
+Back up your existing Sonarr config folder before switching an existing install over. Leave Sonarr's automatic updates off (*Settings → General → Updates*). Otherwise it could replace this build with upstream Sonarr, and AniDB series would stop refreshing.
+
+**From source:**
+
+```bash
+yarn install && yarn build
+dotnet build src/Sonarr.sln -p:WarningsNotAsErrors=NU1903
+# run _output/net10.0/Sonarr.Console(.exe) after copying _output/UI next to it
+```
+
+---
+
 # <img width="24px" src="./Logo/256.png" alt="Sonarr"></img> Sonarr
 
 [![Translated](https://translate.servarr.com/widget/servarr/sonarr/svg-badge.svg)](https://translate.servarr.com/engage/servarr/)

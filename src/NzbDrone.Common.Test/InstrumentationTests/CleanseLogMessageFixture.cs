@@ -59,6 +59,9 @@ namespace NzbDrone.Common.Test.InstrumentationTests
         // Download Station
         [TestCase(@"webapi/entry.cgi?api=(removed)&version=2&method=login&account=01233210&passwd=mySecret&format=sid&session=DownloadStation")]
 
+        // AniDB
+        [TestCase(@"http://api.anidb.net:9001/httpapi?request=anime&client=sonarr&clientver=1&protover=1&aid=1&user=mySecret&pass=mySecret")]
+
         // BroadcastheNet
         [TestCase(@"method: ""getTorrents"", ""params"": [ ""mySecret"",")]
         [TestCase(@"getTorrents(""mySecret"", [asdfasdf], 100, 0)")]

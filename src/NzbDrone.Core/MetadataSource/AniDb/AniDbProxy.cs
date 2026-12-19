@@ -1,0 +1,207 @@
+using System;
+using System.Collections.Generic;
+using System.IO;
+using System.Xml.Linq;
+using NLog;
+using NzbDrone.Common.Disk;
+using NzbDrone.Common.EnvironmentInfo;
+using NzbDrone.Common.Extensions;
+using NzbDrone.Common.Http;
+using NzbDrone.Core.Configuration;
+using NzbDrone.Core.Exceptions;
+using NzbDrone.Core.Languages;
+using NzbDrone.Core.Tv;
+
+namespace NzbDrone.Core.MetadataSource.AniDb
+{
+    public interface IAniDbProxy
+    {
+        bool IsConfigured { get; }
+        Tuple<Series, List<Episode>> GetSeriesInfo(int aid, Language language);
+        List<Series> SearchForNewSeries(string title, Language language);
+    }
+
+    public class AniDbProxy : IAniDbProxy
+    {
+        public const string ApiUrl = "http://api.anidb.net:9001/httpapi";
+
+        private const int SearchLimit = 20;
+        private const int EnrichedSearchResults = 3;
+
+        // AniDB bans clients that send more than one request every two seconds
+        // or that request the same anime more than once a day.
+        private const double RateLimitSeconds = 2.5;
+        private static readonly TimeSpan CacheMaxAge = TimeSpan.FromHours(24);
+        private static readonly TimeSpan BanBackoff = TimeSpan.FromHours(6);
+
+        private readonly IHttpClient _httpClient;
+        private readonly IConfigService _configService;
+        private readonly IAniDbTitleService _titleService;
+        private readonly IDiskProvider _diskProvider;
+        private readonly IAppFolderInfo _appFolderInfo;
+        private readonly Logger _logger;
+
+        private DateTime _bannedUntil = DateTime.MinValue;
+
+        public AniDbProxy(IHttpClient httpClient,
+                          IConfigService configService,
+                          IAniDbTitleService titleService,
+                          IDiskProvider diskProvider,
+                          IAppFolderInfo appFolderInfo,
+                          Logger logger)
+        {
+            _httpClient = httpClient;
+            _configService = configService;
+            _titleService = titleService;
+            _diskProvider = diskProvider;
+            _appFolderInfo = appFolderInfo;
+            _logger = logger;
+        }
+
+        public bool IsConfigured => _configService.AniDbClientName.IsNotNullOrWhiteSpace() && _configService.AniDbClientVersion > 0;
+
+        public Tuple<Series, List<Episode>> GetSeriesInfo(int aid, Language language)
+        {
+            var document = GetAnimeDocument(aid, allowNetwork: true);
+
+            if (document == null)
+            {
+                throw new SeriesNotFoundException(AniDbIds.ToSeriesId(aid), "Anime with AniDB id {0} was not found", aid);
+            }
+
+            return AniDbParser.ParseAnime(document, language, DateTime.UtcNow);
+        }
+
+        public List<Series> SearchForNewSeries(string title, Language language)
+        {
+            var groups = _titleService.Search(title, SearchLimit);
+            var results = new List<Series>();
+            var enriched = 0;
+
+            foreach (var group in groups)
+            {
+                Series series = null;
+
+                // Load full details (poster, overview, year) for the best matches only, the rest come from the title list
+                if (IsConfigured)
+                {
+                    var allowNetwork = enriched < EnrichedSearchResults;
+
+                    try
+                    {
+                        var document = GetAnimeDocument(group.Key, allowNetwork);
+
+                        if (document != null)
+                        {
+                            series = AniDbParser.ParseAnime(document, language, DateTime.UtcNow).Item1;
+                            enriched++;
+                        }
+                    }
+                    catch (Exception ex)
+                    {
+                        _logger.Debug(ex, "Unable to load AniDB details for {0}", group.Key);
+                    }
+                }
+
+                results.Add(series ?? AniDbParser.MapSearchResult(group.Key, group, language));
+            }
+
+            return results;
+        }
+
+        private XDocument GetAnimeDocument(int aid, bool allowNetwork)
+        {
+            var cachePath = Path.Combine(_appFolderInfo.GetAppDataPath(), "AniDB", "anime", $"{aid}.xml");
+            var cacheExists = _diskProvider.FileExists(cachePath);
+
+            if (cacheExists && DateTime.UtcNow - _diskProvider.FileGetLastWrite(cachePath) < CacheMaxAge)
+            {
+                return LoadCached(cachePath);
+            }
+
+            if (!allowNetwork)
+            {
+                return cacheExists ? LoadCached(cachePath) : null;
+            }
+
+            try
+            {
+                var data = Fetch(aid);
+                var document = AniDbParser.ParseXml(data);
+                var error = AniDbParser.GetError(document);
+
+                if (error != null)
+                {
+                    if (error.Contains("not found", StringComparison.OrdinalIgnoreCase))
+                    {
+                        return null;
+                    }
+
+                    if (error.Contains("banned", StringComparison.OrdinalIgnoreCase))
+                    {
+                        _bannedUntil = DateTime.UtcNow + BanBackoff;
+                    }
+
+                    throw new AniDbException("AniDB returned an error for anime {0}: {1}", aid, error);
+                }
+
+                _diskProvider.EnsureFolder(Path.GetDirectoryName(cachePath));
+                document.Save(cachePath);
+
+                return document;
+            }
+            catch (Exception ex) when (cacheExists && ex is not SeriesNotFoundException)
+            {
+                _logger.Warn(ex, "Unable to refresh AniDB anime {0}, using cached data", aid);
+
+                return LoadCached(cachePath);
+            }
+        }
+
+        private byte[] Fetch(int aid)
+        {
+            if (!IsConfigured)
+            {
+                throw new AniDbException("AniDB is not configured. Register an HTTP client at anidb.net and enter its name and version in Settings > Metadata Source");
+            }
+
+            if (DateTime.UtcNow < _bannedUntil)
+            {
+                throw new AniDbException("AniDB reported this client as banned, not sending requests until {0:u}", _bannedUntil);
+            }
+
+            var builder = new HttpRequestBuilder(ApiUrl)
+                .AddQueryParam("request", "anime")
+                .AddQueryParam("client", _configService.AniDbClientName.Trim().ToLowerInvariant())
+                .AddQueryParam("clientver", _configService.AniDbClientVersion)
+                .AddQueryParam("protover", 1)
+                .AddQueryParam("aid", aid)
+                .WithRateLimit(RateLimitSeconds);
+
+            if (_configService.AniDbUsername.IsNotNullOrWhiteSpace() && _configService.AniDbPassword.IsNotNullOrWhiteSpace())
+            {
+                builder.AddQueryParam("user", _configService.AniDbUsername.Trim());
+                builder.AddQueryParam("pass", _configService.AniDbPassword);
+            }
+
+            var request = builder.Build();
+            request.SuppressHttpError = true;
+
+            _logger.Debug("Requesting anime {0} from AniDB", aid);
+
+            var response = _httpClient.Get(request);
+
+            if (response.HasHttpError)
+            {
+                throw new HttpException(request, response);
+            }
+
+            return response.ResponseData;
+        }
+
+        private static XDocument LoadCached(string path)
+        {
+            return XDocument.Load(path);
+        }
+    }
+}

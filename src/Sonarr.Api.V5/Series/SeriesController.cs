@@ -113,7 +113,7 @@ public class SeriesController : RestControllerWithSignalR<SeriesResource, NzbDro
         PutValidator.RuleFor(s => s.SeasonType).SetValidator(seriesSeasonTypeValidator);
 
         PostValidator.RuleFor(s => s.Title).NotEmpty();
-        PostValidator.RuleFor(s => s.TvdbId).GreaterThan(0).SetValidator(seriesExistsValidator);
+        PostValidator.RuleFor(s => s.TvdbId).NotEqual(0).SetValidator(seriesExistsValidator);
     }
 
     [HttpGet]

@@ -6,13 +6,13 @@ import FormInput from 'Components/Form/FormInput';
 import FormInputHelpText from 'Components/Form/FormInputHelpText';
 import FormLabel from 'Components/Form/FormLabel';
 import FormRow from 'Components/Form/FormRow';
-import { LanguageSelectInputOnChangeProps } from 'Components/Form/Select/LanguageSelectInput';
 import LoadingIndicator from 'Components/Loading/LoadingIndicator';
 import PageContentBody from 'Components/Page/PageContentBody';
 import PageHeading from 'Components/Page/PageHeading';
 import { inputTypes, kinds } from 'Helpers/Props';
 import settingsStyles from 'Settings/Settings.module.css';
 import SettingsPage from 'Settings/SettingsPage';
+import { InputChanged } from 'typings/inputs';
 import translate from 'Utilities/String/translate';
 import TheTvdb from './TheTvdb';
 import {
@@ -36,8 +36,11 @@ function MetadataSourceSettings() {
   } = useManageMetadataSourceSettings();
 
   const handleInputChange = useCallback(
-    ({ name, value }: LanguageSelectInputOnChangeProps) => {
-      updateSetting(name as keyof MetadataSourceSettingsModel, value as number);
+    ({ name, value }: InputChanged) => {
+      updateSetting(
+        name as keyof MetadataSourceSettingsModel,
+        value as MetadataSourceSettingsModel[keyof MetadataSourceSettingsModel]
+      );
     },
     [updateSetting]
   );
@@ -89,6 +92,89 @@ function MetadataSourceSettings() {
                     includeAny={false}
                     onChange={handleInputChange}
                     {...settings.preferredMetadataLanguage}
+                  />
+                </FormRow>
+              </FieldSet>
+
+              <FieldSet legend="AniDB">
+                <FormRow>
+                  <FormLabel>{translate('AniDbEnabled')}</FormLabel>
+
+                  <FormInputHelpText text={translate('AniDbEnabledHelpText')} />
+                  <FormInput
+                    type={inputTypes.CHECK}
+                    name="aniDbEnabled"
+                    onChange={handleInputChange}
+                    {...settings.aniDbEnabled}
+                  />
+                </FormRow>
+
+                <FormRow>
+                  <FormLabel>{translate('AniDbAlwaysSearch')}</FormLabel>
+
+                  <FormInputHelpText
+                    text={translate('AniDbAlwaysSearchHelpText')}
+                  />
+                  <FormInput
+                    type={inputTypes.CHECK}
+                    name="aniDbAlwaysSearch"
+                    onChange={handleInputChange}
+                    {...settings.aniDbAlwaysSearch}
+                  />
+                </FormRow>
+
+                <FormRow>
+                  <FormLabel>{translate('AniDbClientName')}</FormLabel>
+
+                  <FormInputHelpText
+                    text={translate('AniDbClientNameHelpText')}
+                    link="https://anidb.net/software/add"
+                  />
+                  <FormInput
+                    type={inputTypes.TEXT}
+                    name="aniDbClientName"
+                    onChange={handleInputChange}
+                    {...settings.aniDbClientName}
+                  />
+                </FormRow>
+
+                <FormRow>
+                  <FormLabel>{translate('AniDbClientVersion')}</FormLabel>
+
+                  <FormInputHelpText
+                    text={translate('AniDbClientVersionHelpText')}
+                  />
+                  <FormInput
+                    type={inputTypes.NUMBER}
+                    name="aniDbClientVersion"
+                    min={1}
+                    onChange={handleInputChange}
+                    {...settings.aniDbClientVersion}
+                  />
+                </FormRow>
+
+                <FormRow>
+                  <FormLabel>{translate('AniDbUsername')}</FormLabel>
+
+                  <FormInputHelpText
+                    text={translate('AniDbCredentialsHelpText')}
+                  />
+                  <FormInput
+                    type={inputTypes.TEXT}
+                    name="aniDbUsername"
+                    onChange={handleInputChange}
+                    {...settings.aniDbUsername}
+                  />
+                </FormRow>
+
+                <FormRow>
+                  <FormLabel>{translate('AniDbPassword')}</FormLabel>
+
+                  <FormInput
+                    type={inputTypes.PASSWORD}
+                    name="aniDbPassword"
+                    onChange={handleInputChange}
+                    {...settings.aniDbPassword}
                   />
                 </FormRow>
               </FieldSet>

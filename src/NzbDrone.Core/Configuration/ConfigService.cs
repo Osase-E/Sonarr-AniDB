@@ -396,6 +396,48 @@ namespace NzbDrone.Core.Configuration
             set { SetValue("PreferredMetadataLanguage", value); }
         }
 
+        public bool AniDbEnabled
+        {
+            get { return GetValueBoolean("AniDbEnabled", false); }
+
+            set { SetValue("AniDbEnabled", value); }
+        }
+
+        public bool AniDbAlwaysSearch
+        {
+            get { return GetValueBoolean("AniDbAlwaysSearch", false); }
+
+            set { SetValue("AniDbAlwaysSearch", value); }
+        }
+
+        public string AniDbClientName
+        {
+            get { return GetValue("AniDbClientName", string.Empty); }
+
+            set { SetValue("AniDbClientName", value); }
+        }
+
+        public int AniDbClientVersion
+        {
+            get { return GetValueInt("AniDbClientVersion", 1); }
+
+            set { SetValue("AniDbClientVersion", value); }
+        }
+
+        public string AniDbUsername
+        {
+            get { return GetValue("AniDbUsername", string.Empty); }
+
+            set { SetValue("AniDbUsername", value); }
+        }
+
+        public string AniDbPassword
+        {
+            get { return GetValue("AniDbPassword", string.Empty); }
+
+            set { SetValue("AniDbPassword", value); }
+        }
+
         public bool CleanupMetadataImages
         {
             get { return GetValueBoolean("CleanupMetadataImages", true); }
