@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Globalization;
 using System.IO;
 using System.Xml.Linq;
 using NLog;
@@ -26,13 +27,14 @@ namespace NzbDrone.Core.MetadataSource.AniDb
         public const string ApiUrl = "http://api.anidb.net:9001/httpapi";
 
         private const int SearchLimit = 20;
-        private const int EnrichedSearchResults = 3;
+        private const int EnrichedSearchResults = 1;
 
-        // AniDB bans clients that send more than one request every two seconds
-        // or that request the same anime more than once a day.
-        private const double RateLimitSeconds = 2.5;
+        // AniDB bans an IP (shared with any other AniDB tool on the network, e.g. Shoko) that sends
+        // bursts of requests, even when they are spaced two seconds apart. Stay well below that.
+        private const double RateLimitSeconds = 5;
+        private const int MaxRequestsPerHour = 40;
         private static readonly TimeSpan CacheMaxAge = TimeSpan.FromHours(24);
-        private static readonly TimeSpan BanBackoff = TimeSpan.FromHours(6);
+        private static readonly TimeSpan BanBackoff = TimeSpan.FromHours(24);
 
         private readonly IHttpClient _httpClient;
         private readonly IConfigService _configService;
@@ -41,7 +43,9 @@ namespace NzbDrone.Core.MetadataSource.AniDb
         private readonly IAppFolderInfo _appFolderInfo;
         private readonly Logger _logger;
 
-        private DateTime _bannedUntil = DateTime.MinValue;
+        private readonly Queue<DateTime> _recentRequests = new Queue<DateTime>();
+        private readonly object _requestLock = new object();
+        private DateTime? _bannedUntil;
 
         public AniDbProxy(IHttpClient httpClient,
                           IConfigService configService,
@@ -139,7 +143,7 @@ namespace NzbDrone.Core.MetadataSource.AniDb
 
                     if (error.Contains("banned", StringComparison.OrdinalIgnoreCase))
                     {
-                        _bannedUntil = DateTime.UtcNow + BanBackoff;
+                        SetBannedUntil(DateTime.UtcNow + BanBackoff);
                     }
 
                     throw new AniDbException("AniDB returned an error for anime {0}: {1}", aid, error);
@@ -165,9 +169,26 @@ namespace NzbDrone.Core.MetadataSource.AniDb
                 throw new AniDbException("AniDB is not configured. Register an HTTP client at anidb.net and enter its name and version in Settings > Metadata Source");
             }
 
-            if (DateTime.UtcNow < _bannedUntil)
+            var bannedUntil = GetBannedUntil();
+
+            if (DateTime.UtcNow < bannedUntil)
             {
-                throw new AniDbException("AniDB reported this client as banned, not sending requests until {0:u}", _bannedUntil);
+                throw new AniDbException("AniDB reported this client as banned, not sending requests until {0:u}", bannedUntil);
+            }
+
+            lock (_requestLock)
+            {
+                while (_recentRequests.Count > 0 && DateTime.UtcNow - _recentRequests.Peek() > TimeSpan.FromHours(1))
+                {
+                    _recentRequests.Dequeue();
+                }
+
+                if (_recentRequests.Count >= MaxRequestsPerHour)
+                {
+                    throw new AniDbException("Sent {0} requests to AniDB in the last hour, waiting before sending more to avoid a ban", MaxRequestsPerHour);
+                }
+
+                _recentRequests.Enqueue(DateTime.UtcNow);
             }
 
             var builder = new HttpRequestBuilder(ApiUrl)
@@ -197,6 +218,48 @@ namespace NzbDrone.Core.MetadataSource.AniDb
             }
 
             return response.ResponseData;
+        }
+
+        // Kept on disk so restarts don't resume requests during a ban
+        private string BanFilePath => Path.Combine(_appFolderInfo.GetAppDataPath(), "AniDB", "banned_until.txt");
+
+        private DateTime GetBannedUntil()
+        {
+            if (_bannedUntil == null)
+            {
+                _bannedUntil = DateTime.MinValue;
+
+                try
+                {
+                    if (_diskProvider.FileExists(BanFilePath) &&
+                        DateTime.TryParse(_diskProvider.ReadAllText(BanFilePath).Trim(), CultureInfo.InvariantCulture, DateTimeStyles.AdjustToUniversal | DateTimeStyles.AssumeUniversal, out var until))
+                    {
+                        _bannedUntil = until;
+                    }
+                }
+                catch (Exception ex)
+                {
+                    _logger.Debug(ex, "Unable to read AniDB ban state");
+                }
+            }
+
+            return _bannedUntil.Value;
+        }
+
+        private void SetBannedUntil(DateTime until)
+        {
+            _bannedUntil = until;
+            _logger.Warn("AniDB has banned this IP address, AniDB requests are paused until {0:u}", until);
+
+            try
+            {
+                _diskProvider.EnsureFolder(Path.GetDirectoryName(BanFilePath));
+                _diskProvider.WriteAllText(BanFilePath, until.ToString("o", CultureInfo.InvariantCulture));
+            }
+            catch (Exception ex)
+            {
+                _logger.Debug(ex, "Unable to save AniDB ban state");
+            }
         }
 
         private static XDocument LoadCached(string path)
