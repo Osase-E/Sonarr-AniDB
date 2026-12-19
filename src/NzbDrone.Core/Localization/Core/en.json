@@ -99,7 +99,7 @@
   "AniDbClientNameHelpText": "Name of an HTTP API client registered to your AniDB account (lowercase letters and numbers)",
   "AniDbClientVersion": "AniDB Client Version",
   "AniDbClientVersionHelpText": "Version number of the registered AniDB client",
-  "AniDbCredentialsHelpText": "Optional. Only needed if restricted (18+) anime fail to load. AniDB's HTTP API is unencrypted, so use a password you don't use elsewhere",
+  "AniDbCredentialsHelpText": "Optional, usually not needed. AniDB's HTTP API is unencrypted, so use a password you don't use elsewhere",
   "AniDbEnabled": "Use AniDB as Fallback",
   "AniDbEnabledHelpText": "Search AniDB when TheTVDB has no results. Series added from AniDB keep using AniDB for their metadata",
   "AniDbPassword": "AniDB Password",

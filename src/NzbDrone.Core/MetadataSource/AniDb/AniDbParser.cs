@@ -16,7 +16,7 @@ namespace NzbDrone.Core.MetadataSource.AniDb
 {
     public static class AniDbParser
     {
-        public const string ImageBaseUrl = "https://cdn-eu.anidb.net/images/main/";
+        public const string ImageBaseUrl = "https://cdn.anidb.net/images/main/";
 
         private const int EpisodeTypeRegular = 1;
         private const int EpisodeTypeSpecial = 2;
