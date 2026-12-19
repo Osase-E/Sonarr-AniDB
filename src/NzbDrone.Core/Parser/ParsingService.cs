@@ -6,6 +6,7 @@ using NzbDrone.Common.Extensions;
 using NzbDrone.Common.Instrumentation.Extensions;
 using NzbDrone.Core.DataAugmentation.Scene;
 using NzbDrone.Core.IndexerSearch.Definitions;
+using NzbDrone.Core.MetadataSource.AniDb;
 using NzbDrone.Core.Parser.Model;
 using NzbDrone.Core.Tv;
 
@@ -557,6 +558,24 @@ namespace NzbDrone.Core.Parser
                 if (searchCriteria.Series.CleanTitle == parsedEpisodeInfo.SeriesTitle.CleanSeriesTitle())
                 {
                     return new FindSeriesResult(searchCriteria.Series, SeriesMatchType.Title);
+                }
+
+                // Release names for AniDB series often add a prefix to one of AniDB's titles,
+                // e.g. "Love Me: Kaede to Suzu The Animation" for "Kaede to Suzu The Animation".
+                if (AniDbIds.IsAniDbSeriesId(searchCriteria.Series.TvdbId))
+                {
+                    var parsedCleanTitle = parsedEpisodeInfo.SeriesTitle.CleanSeriesTitle();
+                    var matchesAniDbTitle = (searchCriteria.SceneTitles ?? new List<string>())
+                        .Append(searchCriteria.Series.Title)
+                        .Select(t => t.CleanSeriesTitle())
+                        .Any(t => t.IsNotNullOrWhiteSpace() && t.Length >= 6 && parsedCleanTitle.EndsWith(t, StringComparison.Ordinal));
+
+                    if (matchesAniDbTitle)
+                    {
+                        _logger.Debug("Matched '{0}' to AniDB series {1} by title suffix", parsedEpisodeInfo.SeriesTitle, searchCriteria.Series);
+
+                        return new FindSeriesResult(searchCriteria.Series, SeriesMatchType.Alias);
+                    }
                 }
 
                 if (tvdbId > 0 && tvdbId == searchCriteria.Series.TvdbId)

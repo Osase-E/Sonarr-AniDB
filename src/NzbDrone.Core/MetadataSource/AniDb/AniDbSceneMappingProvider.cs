@@ -14,7 +14,7 @@ namespace NzbDrone.Core.MetadataSource.AniDb
     public class AniDbSceneMappingProvider : ISceneMappingProvider
     {
         private const int MaxTitlesPerSeries = 8;
-        private static readonly string[] Types = { "main", "official", "synonym" };
+        private static readonly string[] Types = { "main", "official", "syn", "synonym" };
         private static readonly string[] Languages = { "x-jat", "en" };
 
         private readonly ISeriesService _seriesService;

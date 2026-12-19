@@ -171,6 +171,29 @@ namespace NzbDrone.Core.Test.ParserTests.ParsingServiceTests
                   .Verify(v => v.FindAllByTitle(It.IsAny<string>()), Times.Never());
         }
 
+        [TestCase("Love Me: Kaede to Suzu The Animation", true)]
+        [TestCase("Kaede to Suzu The Animation", true)]
+        [TestCase("Kaede to Suzu The Animation 2", false)]
+        public void should_match_anidb_series_by_title_suffix_when_searching(string releaseTitle, bool matches)
+        {
+            _series.TvdbId = -17071;
+            _series.Title = "Love Me: Kaede and Suzu The Animation";
+            _series.CleanTitle = _series.Title.CleanSeriesTitle();
+            _singleEpisodeSearchCriteria.SceneTitles = new List<string> { "Kaede to Suzu The Animation" };
+            _parsedEpisodeInfo.SeriesTitle = releaseTitle;
+
+            var result = Subject.Map(_parsedEpisodeInfo, 0, 0, null, 0, _singleEpisodeSearchCriteria);
+
+            if (matches)
+            {
+                result.Series.Should().Be(_series);
+            }
+            else
+            {
+                result.Series.Should().NotBe(_series);
+            }
+        }
+
         [Test]
         public void should_FindByTitle_when_search_criteria_matching_fails()
         {
