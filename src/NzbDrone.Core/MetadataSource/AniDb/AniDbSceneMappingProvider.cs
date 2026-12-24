@@ -17,8 +17,13 @@ namespace NzbDrone.Core.MetadataSource.AniDb
 
         // Each title is also searched for, so keep it low for series that already have TheTVDB titles
         private const int MaxTitlesPerTvdbSeries = 3;
+
+        // Japanese-script titles are only used to recognise releases named in Japanese; they search
+        // with the series title so they add no indexer queries
+        private const int MaxJapaneseTitles = 2;
         private static readonly string[] Types = { "main", "official", "syn", "synonym" };
         private static readonly string[] Languages = { "x-jat", "en" };
+        private static readonly string[] JapaneseTypes = { "official", "main", "syn", "synonym" };
 
         private readonly ISeriesService _seriesService;
         private readonly IAniDbTitleService _titleService;
@@ -95,29 +100,46 @@ namespace NzbDrone.Core.MetadataSource.AniDb
         {
             var idPrefix = AniDbIds.IsAniDbSeriesId(series.TvdbId) ? $"anidb-{AniDbIds.ToAid(series.TvdbId)}" : $"anidb-tvdb-{series.TvdbId}";
             var seen = new HashSet<string> { series.CleanTitle ?? series.Title.CleanSeriesTitle() };
+            var titleList = titles.ToList();
 
-            return titles
+            bool IsNew(AniDbTitle t)
+            {
+                var clean = t.Title.CleanSeriesTitle();
+
+                return clean.IsNotNullOrWhiteSpace() && seen.Add(clean);
+            }
+
+            var latin = titleList
                 .Where(t => Types.Contains(t.Type) && Languages.Contains(t.Language) && t.Title.Length >= 4)
                 .OrderBy(t => Array.IndexOf(Types, t.Type))
                 .ThenBy(t => Array.IndexOf(Languages, t.Language))
-                .Where(t =>
-                {
-                    var clean = t.Title.CleanSeriesTitle();
-
-                    return clean.IsNotNullOrWhiteSpace() && seen.Add(clean);
-                })
+                .Where(IsNew)
                 .Take(maxTitles)
-                .Select(t => new SceneMapping
-                {
-                    MappingId = $"{idPrefix}-{t.Title.CleanSeriesTitle()}",
-                    Title = t.Title,
-                    SearchTerm = t.Title,
-                    TvdbId = series.TvdbId,
-                    SeasonNumber = -1,
-                    SceneSeasonNumber = -1,
-                    Comment = "AniDB"
-                })
+                .Select(t => ToMapping(series, idPrefix, t, t.Title))
                 .ToList();
+
+            var japanese = titleList
+                .Where(t => t.Language == "ja" && JapaneseTypes.Contains(t.Type) && t.Title.Length >= 3)
+                .OrderBy(t => Array.IndexOf(JapaneseTypes, t.Type))
+                .Where(IsNew)
+                .Take(MaxJapaneseTitles)
+                .Select(t => ToMapping(series, idPrefix, t, series.Title));
+
+            return latin.Concat(japanese).ToList();
+        }
+
+        private static SceneMapping ToMapping(Series series, string idPrefix, AniDbTitle title, string searchTerm)
+        {
+            return new SceneMapping
+            {
+                MappingId = $"{idPrefix}-{title.Title.CleanSeriesTitle()}",
+                Title = title.Title,
+                SearchTerm = searchTerm,
+                TvdbId = series.TvdbId,
+                SeasonNumber = -1,
+                SceneSeasonNumber = -1,
+                Comment = "AniDB"
+            };
         }
     }
 }

@@ -742,6 +742,7 @@ namespace NzbDrone.Core.Parser
                 var releaseTitle = FileExtensions.RemoveFileExtension(title);
 
                 releaseTitle = releaseTitle.Replace("【", "[").Replace("】", "]");
+                releaseTitle = ParserCommon.NormalizeFullWidth(releaseTitle);
 
                 foreach (var replace in ParserCommon.PreSubstitutionRegex)
                 {

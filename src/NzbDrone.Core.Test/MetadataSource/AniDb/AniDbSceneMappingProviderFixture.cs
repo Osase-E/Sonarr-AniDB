@@ -29,7 +29,10 @@ namespace NzbDrone.Core.Test.MetadataSource.AniDb
 
             var mappings = AniDbSceneMappingProvider.GetMappings(series, titles);
 
-            mappings.Select(m => m.SearchTerm).Should().Equal("Love Me: Kaede to Suzu The Animation", "Kaede to Suzu");
+            mappings.Select(m => m.Title).Should().Equal("Love Me: Kaede to Suzu The Animation", "Kaede to Suzu", "らぶみー『楓と鈴』 THE ANIMATION");
+
+            // Japanese titles are for recognising releases only, they search with the series title
+            mappings.Select(m => m.SearchTerm).Should().Equal("Love Me: Kaede to Suzu The Animation", "Kaede to Suzu", "Love Me: Kaede and Suzu The Animation");
             mappings.Should().OnlyContain(m => m.TvdbId == -17071 && m.SeasonNumber == -1 && m.SceneSeasonNumber == -1 && m.SceneOrigin == null);
             mappings.Select(m => m.MappingId).Should().OnlyHaveUniqueItems();
         }

@@ -138,6 +138,10 @@ namespace NzbDrone.Core.Test.ParserTests
         [TestCase("[SubsPlease] Series Title - 100 Years Quest - 01 (1080p) [1107F3A9].mkv", "Series Title - 100 Years Quest", 1, 0, 0)]
         [TestCase("[SubsPlease] Series Title 100 Years Quest - 01 (1080p) [1107F3A9].mkv", "Series Title 100 Years Quest", 1, 0, 0)]
         [TestCase("[Dae-P9] Anime Series - 05 - S01E05 - Marrying by Contesting (BD 1080p HEVC FLAC AAC) [Dual Audio] [5BCD56B8]", "Anime Series", 5, 1, 5)]
+        [TestCase("[KyokuSai] ルインズシーカー 第1章 彼方に在りし尋ね人 [1080P][WEBRip][HEVC 10bit WMA][CHS ENG]", "ルインズシーカー", 1, 0, 0)]
+        [TestCase("[KyokuSai] ルインズシーカー 第2章 悲劇の義賊 [1080P][WEBRip][HEVC 10bit WMA][CHS ENG].mkv", "ルインズシーカー", 2, 0, 0)]
+        [TestCase("透明人間R 第２話 [DVDRip]", "透明人間R", 2, 0, 0)]
+        [TestCase("[Group] 夢獄の国のアリス　第１２話　謎の装置と危険な生き物 [1080p]", "夢獄の国のアリス", 12, 0, 0)]
         [TestCase("[Kaleido-subs] Animation - 12 (S01E12) - (WEB 1080p HEVC x265 10-bit E-AC3 2.0) [1ADD8F6D]", "Animation", 12, 1, 12)]
 
         // [TestCase("", "", 0, 0, 0)]
@@ -204,6 +208,7 @@ namespace NzbDrone.Core.Test.ParserTests
         [TestCase("[HatSubs] One Series (1017-1088) (WEB 1080p)", "One Series", 1017, 1088)]
         [TestCase("[HatSubs] One Series 1017-1088 (WEB 1080p)", "One Series", 1017, 1088)]
         [TestCase("[Group] Title S01 - 01-12 [1080p]", "Title S01", 1, 12)]
+        [TestCase("[Group] 透明人間 第1-2話 [DVDRip]", "透明人間", 1, 2)]
         [TestCase("[Group] Title S01 - 01-02 [1080p]", "Title S01", 1, 2)]
 
         // [TestCase("", "", 1, 2)]

@@ -49,7 +49,43 @@ internal static class ParserCommon
 
         // Spanish releases with information in brackets
         new RegexReplace(@"^(?<title>.+?(?=[ ._-]\()).+?\((?<year>\d{4})\/(?<info>S[^\/]+)", "${title} (${year}) - ${info} ", RegexOptions.Compiled),
+
+        // Japanese releases number episodes as 第1話 (episode), 第1章 (chapter) or 第1回, replace with normal anime pattern
+        new RegexReplace(@"^(?<prefix>\[[^\]]+\]\s*)?(?<title>[^\[\]()（）]*?[\p{IsHiragana}\p{IsKatakana}\p{IsCJKUnifiedIdeographs}][^\[\]()（）]*?)\s*第\s*(?<episode>[0-9]{1,4})(?:\s*[-~～]\s*第?\s*(?<episode2>[0-9]{1,4}))?\s*(?:話|章|回|夜|幕)(?<rest>.*)$",
+            m => $"{m.Groups["prefix"].Value}{m.Groups["title"].Value.Trim()} - {PadEpisode(m.Groups["episode"].Value)}{(m.Groups["episode2"].Success ? "-" + PadEpisode(m.Groups["episode2"].Value) : string.Empty)} {m.Groups["rest"].Value.Trim()}",
+            RegexOptions.Compiled),
     };
+
+    private static string PadEpisode(string episode)
+    {
+        return int.Parse(episode).ToString("00");
+    }
+
+    // Japanese release names often use full-width digits and spaces (１２, ＃, U+3000)
+    internal static string NormalizeFullWidth(string title)
+    {
+        var chars = title.ToCharArray();
+
+        for (var i = 0; i < chars.Length; i++)
+        {
+            var c = chars[i];
+
+            if (c >= '０' && c <= '９')
+            {
+                chars[i] = (char)('0' + (c - '０'));
+            }
+            else if (c == '　')
+            {
+                chars[i] = ' ';
+            }
+            else if (c == '＃')
+            {
+                chars[i] = '#';
+            }
+        }
+
+        return new string(chars);
+    }
 
     internal static readonly RegexReplace[] PathPreSubstitutionRegex = new[]
     {
