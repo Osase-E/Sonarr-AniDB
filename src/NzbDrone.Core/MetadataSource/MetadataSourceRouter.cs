@@ -23,18 +23,21 @@ namespace NzbDrone.Core.MetadataSource
         private readonly IAniDbProxy _aniDbProxy;
         private readonly IConfigService _configService;
         private readonly ISeriesService _seriesService;
+        private readonly IAniDbTvdbMappingService _tvdbMappingService;
         private readonly Logger _logger;
 
         public MetadataSourceRouter(ISkyHookProxy skyHookProxy,
                                     IAniDbProxy aniDbProxy,
                                     IConfigService configService,
                                     ISeriesService seriesService,
+                                    IAniDbTvdbMappingService tvdbMappingService,
                                     Logger logger)
         {
             _skyHookProxy = skyHookProxy;
             _aniDbProxy = aniDbProxy;
             _configService = configService;
             _seriesService = seriesService;
+            _tvdbMappingService = tvdbMappingService;
             _logger = logger;
         }
 
@@ -151,7 +154,7 @@ namespace NzbDrone.Core.MetadataSource
 
         private List<Series> SearchAniDbById(int aid, Language language)
         {
-            var existing = _seriesService.FindByTvdbId(AniDbIds.ToSeriesId(aid));
+            var existing = FindExisting(AniDbIds.ToSeriesId(aid));
 
             if (existing != null)
             {
@@ -172,12 +175,31 @@ namespace NzbDrone.Core.MetadataSource
             }
         }
 
+        // An AniDB series is already in the library if it was added from AniDB, or if Anime-Lists maps it
+        // to a TheTVDB series that was added, so it shows as added and isn't added (and downloaded) twice.
+        private Series FindExisting(int tvdbId)
+        {
+            var existing = _seriesService.FindByTvdbId(tvdbId);
+
+            if (existing != null || !AniDbIds.IsAniDbSeriesId(tvdbId))
+            {
+                return existing;
+            }
+
+            var mappedTvdbId = _tvdbMappingService.GetTvdbId(AniDbIds.ToAid(tvdbId));
+
+            return mappedTvdbId.HasValue ? _seriesService.FindByTvdbId(mappedTvdbId.Value) : null;
+        }
+
         private List<Series> SearchAniDb(string title, Language language)
         {
             try
             {
+                // Several AniDB entries (e.g. seasons) can map to the same series in the library, show it once
                 return _aniDbProxy.SearchForNewSeries(title, language)
-                    .Select(s => _seriesService.FindByTvdbId(s.TvdbId) ?? s)
+                    .Select(s => FindExisting(s.TvdbId) ?? s)
+                    .GroupBy(s => s.TvdbId)
+                    .Select(g => g.First())
                     .ToList();
             }
             catch (Exception ex)

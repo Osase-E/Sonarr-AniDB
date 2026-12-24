@@ -156,6 +156,41 @@ namespace NzbDrone.Core.Test.MetadataSource.AniDb
         }
 
         [Test]
+        public void should_return_existing_tvdb_series_for_mapped_anidb_result()
+        {
+            var existing = new Series { Id = 5, TvdbId = 100, Title = "In library" };
+            Mocker.GetMock<IConfigService>().SetupGet(c => c.AniDbOnly).Returns(true);
+            Mocker.GetMock<IAniDbTvdbMappingService>().Setup(s => s.GetTvdbId(200)).Returns(100);
+            Mocker.GetMock<ISeriesService>().Setup(s => s.FindByTvdbId(100)).Returns(existing);
+
+            Subject.SearchForNewSeries("something", Language.English).Should().Equal(existing);
+        }
+
+        [Test]
+        public void should_return_mapped_existing_series_once()
+        {
+            var existing = new Series { Id = 5, TvdbId = 100, Title = "In library" };
+            var secondSeason = new Series { TvdbId = -201, Title = "From AniDB 2" };
+            Mocker.GetMock<IConfigService>().SetupGet(c => c.AniDbOnly).Returns(true);
+            Mocker.GetMock<IAniDbProxy>()
+                  .Setup(s => s.SearchForNewSeries(It.IsAny<string>(), It.IsAny<Language>()))
+                  .Returns(new List<Series> { _aniDbSeries, secondSeason });
+            Mocker.GetMock<IAniDbTvdbMappingService>().Setup(s => s.GetTvdbId(It.IsIn(200, 201))).Returns(100);
+            Mocker.GetMock<ISeriesService>().Setup(s => s.FindByTvdbId(100)).Returns(existing);
+
+            Subject.SearchForNewSeries("something", Language.English).Should().Equal(existing);
+        }
+
+        [Test]
+        public void should_keep_anidb_result_when_mapped_series_not_in_library()
+        {
+            Mocker.GetMock<IConfigService>().SetupGet(c => c.AniDbOnly).Returns(true);
+            Mocker.GetMock<IAniDbTvdbMappingService>().Setup(s => s.GetTvdbId(200)).Returns(100);
+
+            Subject.SearchForNewSeries("something", Language.English).Should().Equal(_aniDbSeries);
+        }
+
+        [Test]
         public void should_fall_back_to_anidb_when_skyhook_fails()
         {
             Mocker.GetMock<ISkyHookProxy>()
