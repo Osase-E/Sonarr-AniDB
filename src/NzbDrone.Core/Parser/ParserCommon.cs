@@ -52,9 +52,35 @@ internal static class ParserCommon
 
         // Japanese releases number episodes as 第1話 (episode), 第1章 (chapter) or 第1回, replace with normal anime pattern
         new RegexReplace(@"^(?<prefix>\[[^\]]+\]\s*)?(?<title>[^\[\]()（）]*?[\p{IsHiragana}\p{IsKatakana}\p{IsCJKUnifiedIdeographs}][^\[\]()（）]*?)\s*第\s*(?<episode>[0-9]{1,4})(?:\s*[-~～]\s*第?\s*(?<episode2>[0-9]{1,4}))?\s*(?:話|章|回|夜|幕)(?<rest>.*)$",
-            m => $"{m.Groups["prefix"].Value}{m.Groups["title"].Value.Trim()} - {PadEpisode(m.Groups["episode"].Value)}{(m.Groups["episode2"].Success ? "-" + PadEpisode(m.Groups["episode2"].Value) : string.Empty)} {m.Groups["rest"].Value.Trim()}",
+            m => $"{m.Groups["prefix"].Value}{m.Groups["title"].Value.Trim()} - {FormatEpisodes(m.Groups["prefix"].Success, PadEpisode(m.Groups["episode"].Value), m.Groups["episode2"].Success ? PadEpisode(m.Groups["episode2"].Value) : null)} {m.Groups["rest"].Value.Trim()}",
+            RegexOptions.Compiled),
+
+        // Two part Japanese OVAs are labelled 前編 (first part) and 後編 (second part), or 上巻/下巻, and both together as 前編＋後編, 前・後編 or 前後編
+        new RegexReplace(@"^(?:\[[^\]]+\]\s*)*?(?<prefix>\[[^\]]+\]\s*)?(?<title>[^\[\]()（）]+?)\s*(?<part>前編\s*[+＋&・]\s*後編|前・後編|前後編|上下巻|前編|後編|上巻|下巻)(?![\p{IsHiragana}\p{IsKatakana}\p{IsCJKUnifiedIdeographs}])(?<rest>.*)$",
+            m => $"{m.Groups["prefix"].Value}{m.Groups["title"].Value.Trim()} - {PartEpisodes(m.Groups["prefix"].Success, m.Groups["part"].Value)} {m.Groups["rest"].Value.Trim()}",
             RegexOptions.Compiled),
     };
+
+    private static string PartEpisodes(bool hasSubGroup, string part)
+    {
+        return part switch
+        {
+            "前編" or "上巻" => "01",
+            "後編" or "下巻" => "02",
+            _ => FormatEpisodes(hasSubGroup, "01", "02")
+        };
+    }
+
+    // Without a [SubGroup] prefix the anime patterns only read a range written as "01 - 02"
+    private static string FormatEpisodes(bool hasSubGroup, string first, string last)
+    {
+        if (last == null)
+        {
+            return first;
+        }
+
+        return hasSubGroup ? $"{first}-{last}" : $"{first} - {last}";
+    }
 
     private static string PadEpisode(string episode)
     {

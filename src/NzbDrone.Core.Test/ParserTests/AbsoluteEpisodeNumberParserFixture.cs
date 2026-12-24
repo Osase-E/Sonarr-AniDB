@@ -141,6 +141,9 @@ namespace NzbDrone.Core.Test.ParserTests
         [TestCase("[KyokuSai] ルインズシーカー 第1章 彼方に在りし尋ね人 [1080P][WEBRip][HEVC 10bit WMA][CHS ENG]", "ルインズシーカー", 1, 0, 0)]
         [TestCase("[KyokuSai] ルインズシーカー 第2章 悲劇の義賊 [1080P][WEBRip][HEVC 10bit WMA][CHS ENG].mkv", "ルインズシーカー", 2, 0, 0)]
         [TestCase("透明人間R 第２話 [DVDRip]", "透明人間R", 2, 0, 0)]
+        [TestCase("[Vanilla] 透明人間R 前編 [DVDRip]", "透明人間R", 1, 0, 0)]
+        [TestCase("透明人間R 後編 (DVD 704x396 h264)", "透明人間R", 2, 0, 0)]
+        [TestCase("[Group] 痴漢物語 下巻 [480p]", "痴漢物語", 2, 0, 0)]
         [TestCase("[Group] 夢獄の国のアリス　第１２話　謎の装置と危険な生き物 [1080p]", "夢獄の国のアリス", 12, 0, 0)]
         [TestCase("[Kaleido-subs] Animation - 12 (S01E12) - (WEB 1080p HEVC x265 10-bit E-AC3 2.0) [1ADD8F6D]", "Animation", 12, 1, 12)]
 
@@ -209,6 +212,10 @@ namespace NzbDrone.Core.Test.ParserTests
         [TestCase("[HatSubs] One Series 1017-1088 (WEB 1080p)", "One Series", 1017, 1088)]
         [TestCase("[Group] Title S01 - 01-12 [1080p]", "Title S01", 1, 12)]
         [TestCase("[Group] 透明人間 第1-2話 [DVDRip]", "透明人間", 1, 2)]
+        [TestCase("[18禁アニメ・無修正][バニラ] 透明人間R 前編 + 後編 | Invisible Stud Returns EP1~2 (Uncensored)", "透明人間R", 1, 2)]
+        [TestCase("[Group] 透明人間R 前・後編 [DVDRip]", "透明人間R", 1, 2)]
+        [TestCase("透明人間 前後編 [DVDRip]", "透明人間", 1, 2)]
+        [TestCase("透明人間 第1-2話 [DVDRip]", "透明人間", 1, 2)]
         [TestCase("[Group] Title S01 - 01-02 [1080p]", "Title S01", 1, 2)]
 
         // [TestCase("", "", 1, 2)]
