@@ -12,19 +12,19 @@ namespace NzbDrone.Core.Test.MetadataSource.AniDb
     {
         private const string Mappings = @"<?xml version=""1.0"" encoding=""utf-8""?>
 <anime-list>
-  <anime anidbid=""1"" tvdbid=""72025"" defaulttvseason=""1"" episodeoffset="""" tmdbid="""" imdbid="""">
+  <anime anidbid=""1"" tvdbid=""72025"" defaulttvdbseason=""1"" episodeoffset="""" tmdbid="""" imdbid="""">
     <name>Seikai no Monshou</name>
     <mapping-list>
       <mapping anidbseason=""0"" tvdbseason=""0"">;1-5;</mapping>
     </mapping-list>
   </anime>
-  <anime anidbid=""2"" tvdbid=""movie"" defaulttvseason=""1"">
+  <anime anidbid=""2"" tvdbid=""movie"" defaulttvdbseason=""1"">
     <name>Some Movie</name>
   </anime>
   <anime anidbid=""3"" tvdbid=""hentai"">
     <name>Something</name>
   </anime>
-  <anime anidbid=""4"" tvdbid=""72025"" defaulttvseason=""2"">
+  <anime anidbid=""4"" tvdbid=""72025"" defaulttvdbseason=""2"">
     <name>Seikai no Senki</name>
   </anime>
 </anime-list>";

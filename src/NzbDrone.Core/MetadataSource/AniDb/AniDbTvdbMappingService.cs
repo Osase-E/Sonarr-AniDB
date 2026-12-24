@@ -108,7 +108,7 @@ namespace NzbDrone.Core.MetadataSource.AniDb
                 {
                     result.TvdbIdsByAid[aid] = tvdbId;
 
-                    var defaultSeason = reader.GetAttribute("defaulttvseason");
+                    var defaultSeason = reader.GetAttribute("defaulttvdbseason") ?? reader.GetAttribute("defaulttvseason");
 
                     if (defaultSeason == "1" || defaultSeason == "a")
                     {
