@@ -8,6 +8,7 @@ using NzbDrone.Common.Extensions;
 using NzbDrone.Core.Messaging.Commands;
 using NzbDrone.Core.Messaging.Events;
 using NzbDrone.Core.Parser;
+using NzbDrone.Core.Tv;
 using NzbDrone.Core.Tv.Events;
 
 namespace NzbDrone.Core.DataAugmentation.Scene
@@ -348,7 +349,9 @@ namespace NzbDrone.Core.DataAugmentation.Scene
 
         public void Handle(SeriesAddedEvent message)
         {
-            if (!_updatedAfterStartup)
+            // Anime alternate titles (e.g. from AniDB) are built per series, so a newly added
+            // anime needs them before its first search or its releases are rejected as unknown.
+            if (!_updatedAfterStartup || message.Series.SeriesType == SeriesTypes.Anime)
             {
                 UpdateMappings();
             }

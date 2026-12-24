@@ -8,6 +8,8 @@ using NUnit.Framework;
 using NzbDrone.Common.Extensions;
 using NzbDrone.Core.DataAugmentation.Scene;
 using NzbDrone.Core.Test.Framework;
+using NzbDrone.Core.Tv;
+using NzbDrone.Core.Tv.Events;
 using NzbDrone.Test.Common;
 
 namespace NzbDrone.Core.Test.DataAugmentation.Scene
@@ -67,6 +69,20 @@ namespace NzbDrone.Core.Test.DataAugmentation.Scene
             Subject.Execute(new UpdateSceneMappingCommand());
 
             AssertMappingUpdated();
+        }
+
+        [TestCase(SeriesTypes.Anime, 2)]
+        [TestCase(SeriesTypes.Standard, 1)]
+        public void should_refresh_mappings_when_an_anime_series_is_added(SeriesTypes seriesType, int expectedFetches)
+        {
+            GivenProviders(new[] { _provider1 });
+
+            Mocker.GetMock<ISceneMappingRepository>().Setup(c => c.All()).Returns(_fakeMappings);
+
+            Subject.Execute(new UpdateSceneMappingCommand());
+            Subject.Handle(new SeriesAddedEvent(new Series { SeriesType = seriesType }));
+
+            _provider1.Verify(v => v.GetSceneMappings(), Times.Exactly(expectedFetches));
         }
 
         [Test]
