@@ -195,6 +195,21 @@ namespace NzbDrone.Core.Test.ParserTests.ParsingServiceTests
         }
 
         [Test]
+        public void should_match_tvdb_anime_by_romaji_variant_when_searching()
+        {
+            _series.TvdbId = 473125;
+            _series.SeriesType = SeriesTypes.Anime;
+            _series.Title = "Now That I Can Control Reality With A Mouse Cursor";
+            _series.CleanTitle = _series.Title.CleanSeriesTitle();
+            _singleEpisodeSearchCriteria.SceneTitles = new List<string> { "Mouse Cursor de Genjitsu wo Sousa Dekiru You ni Natta node, Onnanoko wo Ippai Click Shimasu" };
+            _parsedEpisodeInfo.SeriesTitle = "Mouse Cursor de Genjitsu wo Sousa Dekiru You ni Natta node, Onna no Ko wo Ippai Click Shimaasu";
+
+            var result = Subject.Map(_parsedEpisodeInfo, 0, 0, null, 0, _singleEpisodeSearchCriteria);
+
+            result.Series.Should().Be(_series);
+        }
+
+        [Test]
         public void should_FindByTitle_when_search_criteria_matching_fails()
         {
             GivenParseResultSeriesDoesntMatchSearchCriteria();

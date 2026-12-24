@@ -14,6 +14,16 @@ namespace NzbDrone.Core.MetadataSource.AniDb
     public interface IAniDbTvdbMappingService
     {
         int? GetTvdbId(int aid);
+
+        // AniDB anime for a TheTVDB series whose episodes line up with it (season 1 or absolute numbering),
+        // later seasons are left out so their titles can't map episodes to the wrong season
+        List<int> GetAniDbIds(int tvdbId);
+    }
+
+    public class AniDbTvdbMappings
+    {
+        public Dictionary<int, int> TvdbIdsByAid { get; } = new Dictionary<int, int>();
+        public Dictionary<int, List<int>> AidsByTvdbId { get; } = new Dictionary<int, List<int>>();
     }
 
     // Maps AniDB anime to TheTVDB series using the community maintained Anime-Lists project,
@@ -30,7 +40,7 @@ namespace NzbDrone.Core.MetadataSource.AniDb
         private readonly Logger _logger;
         private readonly object _lock = new object();
 
-        private Dictionary<int, int> _tvdbIdsByAid;
+        private AniDbTvdbMappings _mappings;
         private DateTime _loadedFileTime;
         private DateTime _lastDownloadAttempt;
 
@@ -50,7 +60,7 @@ namespace NzbDrone.Core.MetadataSource.AniDb
             {
                 var mappings = EnsureLoaded();
 
-                return mappings != null && mappings.TryGetValue(aid, out var tvdbId) ? tvdbId : null;
+                return mappings != null && mappings.TvdbIdsByAid.TryGetValue(aid, out var tvdbId) ? tvdbId : null;
             }
             catch (Exception ex)
             {
@@ -61,9 +71,25 @@ namespace NzbDrone.Core.MetadataSource.AniDb
             }
         }
 
-        public static Dictionary<int, int> ParseMappings(Stream stream)
+        public List<int> GetAniDbIds(int tvdbId)
         {
-            var result = new Dictionary<int, int>();
+            try
+            {
+                var mappings = EnsureLoaded();
+
+                return mappings != null && mappings.AidsByTvdbId.TryGetValue(tvdbId, out var aids) ? aids : new List<int>();
+            }
+            catch (Exception ex)
+            {
+                _logger.Debug(ex, "Unable to look up AniDB ids for TVDB series {0}", tvdbId);
+
+                return new List<int>();
+            }
+        }
+
+        public static AniDbTvdbMappings ParseMappings(Stream stream)
+        {
+            var result = new AniDbTvdbMappings();
             var settings = new XmlReaderSettings { DtdProcessing = DtdProcessing.Ignore, IgnoreComments = true, IgnoreWhitespace = true };
 
             using var reader = XmlReader.Create(stream, settings);
@@ -80,14 +106,27 @@ namespace NzbDrone.Core.MetadataSource.AniDb
                     int.TryParse(reader.GetAttribute("tvdbid"), NumberStyles.None, CultureInfo.InvariantCulture, out var tvdbId) &&
                     aid > 0 && tvdbId > 0)
                 {
-                    result[aid] = tvdbId;
+                    result.TvdbIdsByAid[aid] = tvdbId;
+
+                    var defaultSeason = reader.GetAttribute("defaulttvseason");
+
+                    if (defaultSeason == "1" || defaultSeason == "a")
+                    {
+                        if (!result.AidsByTvdbId.TryGetValue(tvdbId, out var aids))
+                        {
+                            aids = new List<int>();
+                            result.AidsByTvdbId[tvdbId] = aids;
+                        }
+
+                        aids.Add(aid);
+                    }
                 }
             }
 
             return result;
         }
 
-        private Dictionary<int, int> EnsureLoaded()
+        private AniDbTvdbMappings EnsureLoaded()
         {
             lock (_lock)
             {
@@ -116,16 +155,16 @@ namespace NzbDrone.Core.MetadataSource.AniDb
                     return null;
                 }
 
-                if (_tvdbIdsByAid == null || _loadedFileTime != fileTime)
+                if (_mappings == null || _loadedFileTime != fileTime)
                 {
                     using var stream = File.OpenRead(path);
-                    _tvdbIdsByAid = ParseMappings(stream);
+                    _mappings = ParseMappings(stream);
                     _loadedFileTime = fileTime;
 
-                    _logger.Debug("Loaded {0} AniDB to TVDB mappings", _tvdbIdsByAid.Count);
+                    _logger.Debug("Loaded {0} AniDB to TVDB mappings", _mappings.TvdbIdsByAid.Count);
                 }
 
-                return _tvdbIdsByAid;
+                return _mappings;
             }
         }
 
@@ -141,7 +180,7 @@ namespace NzbDrone.Core.MetadataSource.AniDb
             // Make sure what we got parses before replacing the cached copy
             using (var stream = new MemoryStream(data))
             {
-                if (ParseMappings(stream).Count == 0)
+                if (ParseMappings(stream).TvdbIdsByAid.Count == 0)
                 {
                     throw new AniDbException("AniDB to TVDB mapping list was empty");
                 }

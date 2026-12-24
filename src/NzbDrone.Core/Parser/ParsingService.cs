@@ -29,16 +29,19 @@ namespace NzbDrone.Core.Parser
         private readonly IEpisodeService _episodeService;
         private readonly ISeriesService _seriesService;
         private readonly ISceneMappingService _sceneMappingService;
+        private readonly IAnimeTitleMatcher _animeTitleMatcher;
         private readonly Logger _logger;
 
         public ParsingService(IEpisodeService episodeService,
                               ISeriesService seriesService,
                               ISceneMappingService sceneMappingService,
+                              IAnimeTitleMatcher animeTitleMatcher,
                               Logger logger)
         {
             _episodeService = episodeService;
             _seriesService = seriesService;
             _sceneMappingService = sceneMappingService;
+            _animeTitleMatcher = animeTitleMatcher;
             _logger = logger;
         }
 
@@ -87,6 +90,16 @@ namespace NzbDrone.Core.Parser
             if (series == null)
             {
                 series = SelectTitleMatch(_seriesService.FindAllByTitle(parsedEpisodeInfo.SeriesTitleInfo.TitleWithoutYear, parsedEpisodeInfo.SeriesTitleInfo.Year), ambiguousSeries);
+            }
+
+            if (series == null && !ambiguousSeries.Any())
+            {
+                var animeSeries = _animeTitleMatcher.FindSeries(parsedEpisodeInfo.SeriesTitle);
+
+                if (animeSeries != null)
+                {
+                    return CreateResult(animeSeries, SeriesMatchType.Alias);
+                }
             }
 
             return CreateResult(series, SeriesMatchType.Title);
@@ -560,19 +573,19 @@ namespace NzbDrone.Core.Parser
                     return new FindSeriesResult(searchCriteria.Series, SeriesMatchType.Title);
                 }
 
-                // Release names for AniDB series often add a prefix to one of AniDB's titles,
-                // e.g. "Love Me: Kaede to Suzu The Animation" for "Kaede to Suzu The Animation".
-                if (AniDbIds.IsAniDbSeriesId(searchCriteria.Series.TvdbId))
+                // Release names for anime often add a prefix to one of AniDB's titles, e.g. "Love Me: Kaede to Suzu The Animation"
+                // for "Kaede to Suzu The Animation", or spell the romaji differently ("Shimaasu" for "Shimasu").
+                if (AniDbIds.IsAniDbSeriesId(searchCriteria.Series.TvdbId) || searchCriteria.Series.SeriesType == SeriesTypes.Anime)
                 {
-                    var parsedCleanTitle = parsedEpisodeInfo.SeriesTitle.CleanSeriesTitle();
+                    var parsedCleanTitle = AnimeTitleMatcher.Normalize(parsedEpisodeInfo.SeriesTitle);
                     var matchesAniDbTitle = (searchCriteria.SceneTitles ?? new List<string>())
                         .Append(searchCriteria.Series.Title)
-                        .Select(t => t.CleanSeriesTitle())
+                        .Select(AnimeTitleMatcher.Normalize)
                         .Any(t => t.IsNotNullOrWhiteSpace() && t.Length >= 6 && parsedCleanTitle.EndsWith(t, StringComparison.Ordinal));
 
                     if (matchesAniDbTitle)
                     {
-                        _logger.Debug("Matched '{0}' to AniDB series {1} by title suffix", parsedEpisodeInfo.SeriesTitle, searchCriteria.Series);
+                        _logger.Debug("Matched '{0}' to anime series {1} by AniDB title", parsedEpisodeInfo.SeriesTitle, searchCriteria.Series);
 
                         return new FindSeriesResult(searchCriteria.Series, SeriesMatchType.Alias);
                     }
@@ -726,6 +739,12 @@ namespace NzbDrone.Core.Parser
             {
                 _logger.Debug("Unable to select a series for {0}, matches multiple series: {1}", parsedEpisodeInfo.SeriesTitle, string.Join(", ", ambiguousSeries));
                 return new FindSeriesResult(null, SeriesMatchType.Unknown) { AmbiguousSeries = ambiguousSeries };
+            }
+
+            if (series == null)
+            {
+                series = _animeTitleMatcher.FindSeries(parsedEpisodeInfo.SeriesTitle);
+                matchType = SeriesMatchType.Alias;
             }
 
             if (series == null)
