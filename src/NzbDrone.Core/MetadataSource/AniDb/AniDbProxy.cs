@@ -173,7 +173,7 @@ namespace NzbDrone.Core.MetadataSource.AniDb
 
             if (DateTime.UtcNow < bannedUntil)
             {
-                throw new AniDbException("AniDB reported this client as banned, not sending requests until {0:u}", bannedUntil);
+                throw new AniDbException("AniDB has banned this server for sending too many requests. Try again in {0} (at {1:u})", FormatWait(bannedUntil - DateTime.UtcNow), bannedUntil);
             }
 
             lock (_requestLock)
@@ -185,7 +185,9 @@ namespace NzbDrone.Core.MetadataSource.AniDb
 
                 if (_recentRequests.Count >= MaxRequestsPerHour)
                 {
-                    throw new AniDbException("Sent {0} requests to AniDB in the last hour, waiting before sending more to avoid a ban", MaxRequestsPerHour);
+                    var wait = _recentRequests.Peek().AddHours(1) - DateTime.UtcNow;
+
+                    throw new AniDbException("AniDB limit reached ({0} requests an hour, to avoid an AniDB ban). Try again in {1}", MaxRequestsPerHour, FormatWait(wait));
                 }
 
                 _recentRequests.Enqueue(DateTime.UtcNow);
@@ -218,6 +220,22 @@ namespace NzbDrone.Core.MetadataSource.AniDb
             }
 
             return response.ResponseData;
+        }
+
+        public static string FormatWait(TimeSpan wait)
+        {
+            var minutes = Math.Max(1, (int)Math.Ceiling(wait.TotalMinutes));
+
+            if (minutes < 60)
+            {
+                return minutes == 1 ? "1 minute" : $"{minutes} minutes";
+            }
+
+            var hours = minutes / 60;
+            var rest = minutes % 60;
+            var hourText = hours == 1 ? "1 hour" : $"{hours} hours";
+
+            return rest == 0 ? hourText : $"{hourText} {rest} {(rest == 1 ? "minute" : "minutes")}";
         }
 
         // Kept on disk so restarts don't resume requests during a ban

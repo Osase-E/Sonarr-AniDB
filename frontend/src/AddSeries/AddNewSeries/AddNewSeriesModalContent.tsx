@@ -8,6 +8,7 @@ import {
 import SeriesMonitoringOptionsPopoverContent from 'AddSeries/SeriesMonitoringOptionsPopoverContent';
 import SeriesTypePopoverContent from 'AddSeries/SeriesTypePopoverContent';
 import { useAppDimension } from 'App/appStore';
+import Alert from 'Components/Alert';
 import CheckInput from 'Components/Form/CheckInput';
 import Form from 'Components/Form/Form';
 import FormInput from 'Components/Form/FormInput';
@@ -31,6 +32,7 @@ import SeriesPoster from 'Series/SeriesPoster';
 import { useMetadataSourceSettingsValues } from 'Settings/MetadataSource/useMetadataSourceSettings';
 import { useIsWindows } from 'System/Status/useSystemStatus';
 import { InputChanged } from 'typings/inputs';
+import getErrorMessage from 'Utilities/Object/getErrorMessage';
 import selectSettings from 'Utilities/selectSettings';
 import translate from 'Utilities/String/translate';
 import { useAddSeries } from './useAddSeries';
@@ -82,6 +84,9 @@ function AddNewSeriesModalContent({
   const isWindows = useIsWindows();
 
   const { isAdding, addError, addSeries } = useAddSeries();
+
+  const addErrorMessage =
+    addError && addError.statusCode !== 400 ? getErrorMessage(addError) : '';
 
   const { settings, validationErrors, validationWarnings } = useMemo(() => {
     return selectSettings(options, {}, addError);
@@ -333,6 +338,10 @@ function AddNewSeriesModalContent({
             </Form>
           </div>
         </div>
+
+        {addErrorMessage ? (
+          <Alert kind={kinds.DANGER}>{addErrorMessage}</Alert>
+        ) : null}
       </ModalBody>
 
       <ModalFooter className={styles.modalFooter}>
