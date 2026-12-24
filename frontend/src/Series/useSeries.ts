@@ -719,6 +719,7 @@ interface DeleteSeriesPayload {
 
 interface ToggleSeriesMonitoredPayload {
   monitored: boolean;
+  seasons?: Season[];
 }
 
 interface ToggleSeasonMonitoredPayload {

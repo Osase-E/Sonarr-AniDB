@@ -33,7 +33,11 @@ import OrganizePreviewModal from 'Organize/OrganizePreviewModal';
 import SeriesHistoryModal from 'Series/History/SeriesHistoryModal';
 import SeasonInteractiveSearchModal from 'Series/Search/SeasonInteractiveSearchModal';
 import { Statistics } from 'Series/Series';
-import { useSingleSeries, useToggleSeasonMonitored } from 'Series/useSeries';
+import {
+  useSingleSeries,
+  useToggleSeasonMonitored,
+  useToggleSeriesMonitored,
+} from 'Series/useSeries';
 import { TableOptionsChangePayload } from 'typings/Table';
 import { findCommand, isCommandExecuting } from 'Utilities/Command';
 import isAfter from 'Utilities/Date/isAfter';
@@ -115,7 +119,11 @@ function SeriesDetailsSeason({
   onExpandPress,
 }: SeriesDetailsSeasonProps) {
   const executeCommand = useExecuteCommand();
-  const { monitored: seriesMonitored, path } = useSingleSeries(seriesId)!;
+  const {
+    monitored: seriesMonitored,
+    path,
+    seasons,
+  } = useSingleSeries(seriesId)!;
   const { data: items } = useSeasonEpisodes(seriesId, seasonNumber);
 
   const { columns, sortKey, sortDirection } = useEpisodeOptions();
@@ -146,6 +154,8 @@ function SeriesDetailsSeason({
 
   const { toggleSeasonMonitored, isTogglingSeasonMonitored } =
     useToggleSeasonMonitored(seriesId);
+
+  const { toggleSeriesMonitored } = useToggleSeriesMonitored(seriesId);
 
   const lastToggledEpisode = useRef<number | null>(null);
   const hasSetInitalExpand = useRef(false);
@@ -188,12 +198,32 @@ function SeriesDetailsSeason({
 
   const handleMonitorSeasonPress = useCallback(
     (value: boolean) => {
+      // Monitoring a season of an unmonitored series also monitors the series, otherwise nothing is searched
+      if (value && !seriesMonitored) {
+        toggleSeriesMonitored({
+          monitored: true,
+          seasons: seasons.map((season) =>
+            season.seasonNumber === seasonNumber
+              ? { ...season, monitored: true }
+              : season
+          ),
+        });
+
+        return;
+      }
+
       toggleSeasonMonitored({
         seasonNumber,
         monitored: value,
       });
     },
-    [seasonNumber, toggleSeasonMonitored]
+    [
+      seasonNumber,
+      seasons,
+      seriesMonitored,
+      toggleSeasonMonitored,
+      toggleSeriesMonitored,
+    ]
   );
 
   const handleExpandPress = useCallback(() => {
@@ -223,8 +253,12 @@ function SeriesDetailsSeason({
         episodeIds: Array.from(episodeIds),
         monitored: value,
       });
+
+      if (value && !seriesMonitored) {
+        toggleSeriesMonitored({ monitored: true });
+      }
     },
-    [items, toggleEpisodesMonitored]
+    [items, seriesMonitored, toggleEpisodesMonitored, toggleSeriesMonitored]
   );
 
   const handleSearchPress = useCallback(() => {
@@ -313,7 +347,6 @@ function SeriesDetailsSeason({
         <div className={styles.left}>
           <MonitorToggleButton
             monitored={monitored}
-            isDisabled={!seriesMonitored && !monitored}
             isSaving={isTogglingSeasonMonitored}
             size={24}
             title={monitorSeasonLabel}

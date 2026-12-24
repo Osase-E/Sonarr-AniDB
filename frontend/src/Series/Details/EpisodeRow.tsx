@@ -88,7 +88,6 @@ function EpisodeRow({
   const {
     title: seriesTitle,
     useSceneNumbering,
-    monitored: seriesMonitored,
     seriesType,
     alternateTitles = [],
   } = useSingleSeries(seriesId)!;
@@ -118,7 +117,6 @@ function EpisodeRow({
             <TableRowCell key={name} className={styles.monitored}>
               <MonitorToggleButton
                 monitored={monitored}
-                isDisabled={!seriesMonitored && !monitored}
                 isSaving={isSaving}
                 onPress={handleMonitorEpisodePress}
               />

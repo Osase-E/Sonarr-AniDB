@@ -50,10 +50,22 @@ public class SeasonPassController : Controller
             {
                 series.Monitored = false;
             }
+            else if (!s.Monitored.HasValue && MonitorsEpisodes(resource.MonitoringOptions?.Monitor))
+            {
+                // Monitoring episodes of an unmonitored series does nothing until the series is monitored too
+                series.Monitored = true;
+            }
 
             _episodeMonitoredService.SetEpisodeMonitoredStatus(series, resource.MonitoringOptions.ToModel());
         }
 
         return TypedResults.NoContent();
+    }
+
+    private static bool MonitorsEpisodes(MonitorTypes? monitor)
+    {
+        return monitor is MonitorTypes.All or MonitorTypes.Future or MonitorTypes.Missing or MonitorTypes.Existing or
+            MonitorTypes.FirstSeason or MonitorTypes.LastSeason or MonitorTypes.Pilot or MonitorTypes.Recent or
+            MonitorTypes.MonitorSpecials;
     }
 }
