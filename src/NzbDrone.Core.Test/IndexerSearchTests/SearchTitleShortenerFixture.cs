@@ -8,26 +8,28 @@ namespace NzbDrone.Core.Test.IndexerSearchTests
     [TestFixture]
     public class SearchTitleShortenerFixture : TestBase
     {
-        [TestCase("Kaede to Suzu The Animation", "Kaede to Suzu The")]
-        [TestCase("Kaede to Suzu The", "Kaede to Suzu")]
-        [TestCase("Some Show ~A Long Subtitle~", "Some Show ~A Long")]
-        [TestCase("Some Show: The Movie", "Some Show: The")]
-        [TestCase("Some Show: The", "Some Show")]
+        [TestCase("One Two Three Four Five Six Seven Eight", "One Two Three Four")]
+        [TestCase("One Two Three Four", "One Two")]
+        [TestCase("Kaede to Suzu The Animation", "Kaede to Suzu")]
+        [TestCase("Some Show ~A Long Subtitle~", "Some Show")]
+        [TestCase("Some Show: The Movie", "Some Show")]
         [TestCase("Some Show - Extra", "Some Show")]
-        [TestCase("Show Name ~", null)]
-        [TestCase("らぶみー 楓と鈴 THE ANIMATION", "らぶみー 楓と鈴 THE")]
-        public void should_drop_last_word(string title, string expected)
+        [TestCase("Three Word Title", "Three Word")]
+        [TestCase("らぶみー 楓と鈴 THE ANIMATION", "らぶみー 楓と鈴")]
+        public void should_keep_first_half_of_words(string title, string expected)
         {
-            SearchTitleShortener.DropLastWord(title).Should().Be(expected);
+            SearchTitleShortener.Shorten(title).Should().Be(expected);
         }
 
         [TestCase("Naruto")]
         [TestCase("Show Name")]
+        [TestCase("Show Name ~")]
+        [TestCase("Show Name ~Subtitle~")]
         [TestCase("")]
         [TestCase(null)]
         public void should_not_shorten_below_two_words(string title)
         {
-            SearchTitleShortener.DropLastWord(title).Should().BeNull();
+            SearchTitleShortener.Shorten(title).Should().BeNull();
         }
     }
 }

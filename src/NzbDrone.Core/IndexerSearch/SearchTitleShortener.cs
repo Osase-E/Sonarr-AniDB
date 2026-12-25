@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.Linq;
 using System.Text.RegularExpressions;
 
@@ -12,7 +13,8 @@ namespace NzbDrone.Core.IndexerSearch
 
         private static readonly Regex WordCharacterRegex = new(@"[\p{L}\p{N}]", RegexOptions.Compiled);
 
-        public static string DropLastWord(string title)
+        // Keeps the first half of the title's words (rounded up), never fewer than MinimumWords.
+        public static string Shorten(string title)
         {
             if (string.IsNullOrWhiteSpace(title))
             {
@@ -22,24 +24,27 @@ namespace NzbDrone.Core.IndexerSearch
             var words = title.Split(' ', StringSplitOptions.RemoveEmptyEntries).ToList();
 
             // Trailing punctuation-only tokens ("~", "-", ":") don't count as words
-            while (words.Count > 0 && !WordCharacterRegex.IsMatch(words[^1]))
-            {
-                words.RemoveAt(words.Count - 1);
-            }
+            TrimPunctuation(words);
 
             if (words.Count <= MinimumWords)
             {
                 return null;
             }
 
-            words.RemoveAt(words.Count - 1);
+            var keep = Math.Max(MinimumWords, (words.Count + 1) / 2);
+            words = words.Take(keep).ToList();
+            TrimPunctuation(words);
 
-            while (words.Count > 0 && !WordCharacterRegex.IsMatch(words[^1]))
+            return words.Count >= MinimumWords ? string.Join(" ", words).TrimEnd(':', '-', '~', ',') : null;
+        }
+
+        private static void TrimPunctuation(List<string> words)
+        {
+            // Punctuation-only words and words opening a cut-off subtitle ("~A", "(The") make poor search terms
+            while (words.Count > 0 && (!WordCharacterRegex.IsMatch(words[^1]) || "~([".Contains(words[^1][0])))
             {
                 words.RemoveAt(words.Count - 1);
             }
-
-            return words.Count >= MinimumWords ? string.Join(" ", words).TrimEnd(':', '-', '~', ',') : null;
         }
     }
 }

@@ -379,7 +379,7 @@ namespace NzbDrone.Core.IndexerSearch
             for (var round = 1; round <= MaxTitleShorteningRounds && !MatchesSeries(downloadDecisions, series); round++)
             {
                 var shorterTitles = searchSpec.SceneTitles
-                    .Select(SearchTitleShortener.DropLastWord)
+                    .Select(SearchTitleShortener.Shorten)
                     .Where(t => t != null)
                     .Distinct(StringComparer.InvariantCultureIgnoreCase)
                     .ToList();

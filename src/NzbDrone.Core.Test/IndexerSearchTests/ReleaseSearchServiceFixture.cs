@@ -848,14 +848,14 @@ namespace NzbDrone.Core.Test.IndexerSearchTests
         }
 
         [Test]
-        public async Task anime_episode_search_should_drop_trailing_words_until_releases_match()
+        public async Task anime_episode_search_should_halve_title_until_releases_match()
         {
             var episode = WithAnimeEpisode("Some Long Show Title Extra");
             var titles = WatchAnimeEpisodeSearchTitles();
 
             await Subject.EpisodeSearch(episode, true, false);
 
-            titles.Should().Equal("Some Long Show Title Extra", "Some Long Show Title", "Some Long Show", "Some Long");
+            titles.Should().Equal("Some Long Show Title Extra", "Some Long Show", "Some Long");
         }
 
         [Test]
@@ -880,7 +880,7 @@ namespace NzbDrone.Core.Test.IndexerSearchTests
 
             await Subject.EpisodeSearch(episode, true, false);
 
-            titles.Should().Equal("Some Long Show Title Extra", "Some Long Show Title");
+            titles.Should().Equal("Some Long Show Title Extra", "Some Long Show");
         }
 
         [Test]
