@@ -166,16 +166,22 @@ function SelectSeriesModalContent(props: SelectSeriesModalContentProps) {
     [allSeries]
   );
 
-  const items = useMemo(
-    () =>
-      sortedSeries.filter(
-        (item) =>
-          item.title.toLowerCase().includes(filter.toLowerCase()) ||
-          item.tvdbId.toString().includes(filter) ||
-          item.imdbId?.includes(filter)
-      ),
-    [sortedSeries, filter]
-  );
+  const items = useMemo(() => {
+    const lowerFilter = filter.toLowerCase();
+
+    // AniDB series are often searched by romaji or Japanese name, which live in
+    // the original and alternate titles rather than the English title.
+    return sortedSeries.filter(
+      (item) =>
+        item.title.toLowerCase().includes(lowerFilter) ||
+        item.originalTitle?.toLowerCase().includes(lowerFilter) ||
+        item.alternateTitles?.some((alternateTitle) =>
+          alternateTitle.title.toLowerCase().includes(lowerFilter)
+        ) ||
+        item.tvdbId.toString().includes(filter) ||
+        item.imdbId?.includes(filter)
+    );
+  }, [sortedSeries, filter]);
 
   return (
     <ModalContent onModalClose={onModalClose}>
