@@ -29,6 +29,7 @@ namespace Sonarr.Api.V3.Config
         public bool UseScriptImport { get; set; }
         public string ScriptImportPath { get; set; }
         public bool ImportExtraFiles { get; set; }
+        public bool ImportEpisodesNotInRelease { get; set; }
         public string ExtraFileExtensions { get; set; }
         public bool EnableMediaInfo { get; set; }
         public string UserRejectedExtensions { get; set; }
@@ -63,6 +64,7 @@ namespace Sonarr.Api.V3.Config
                 UseScriptImport = model.UseScriptImport,
                 ScriptImportPath = model.ScriptImportPath,
                 ImportExtraFiles = model.ImportExtraFiles,
+                ImportEpisodesNotInRelease = model.ImportEpisodesNotInRelease,
                 ExtraFileExtensions = model.ExtraFileExtensions,
                 EnableMediaInfo = model.EnableMediaInfo,
                 UserRejectedExtensions = model.UserRejectedExtensions,

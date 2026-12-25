@@ -247,6 +247,13 @@ namespace NzbDrone.Core.Configuration
             set { SetValue("ImportExtraFiles", value); }
         }
 
+        public bool ImportEpisodesNotInRelease
+        {
+            get { return GetValueBoolean("ImportEpisodesNotInRelease", true); }
+
+            set { SetValue("ImportEpisodesNotInRelease", value); }
+        }
+
         public string ExtraFileExtensions
         {
             get { return GetValue("ExtraFileExtensions", "srt"); }

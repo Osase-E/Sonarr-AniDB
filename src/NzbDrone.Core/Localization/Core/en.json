@@ -974,6 +974,8 @@
   "ImportCustomFormat": "Import Custom Format",
   "ImportErrors": "Import Errors",
   "ImportExistingSeries": "Import Existing Series",
+  "ImportEpisodesNotInRelease": "Import Episodes Not In Release",
+  "ImportEpisodesNotInReleaseHelpText": "Import every episode of the series found in a download, even ones the grabbed release did not name (e.g. a batch titled episode 2 that also contains episode 1)",
   "ImportExtraFiles": "Import Extra Files",
   "ImportExtraFilesEpisodeHelpText": "Import matching extra files (subtitles, nfo, etc) after importing an episode file",
   "ImportFailed": "Import Failed: {sourceTitle}",

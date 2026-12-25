@@ -403,6 +403,21 @@ function MediaManagement() {
                 ) : null}
 
                 <FormRow size={sizes.MEDIUM}>
+                  <FormLabel>
+                    {translate('ImportEpisodesNotInRelease')}
+                  </FormLabel>
+                  <FormInputHelpText
+                    text={translate('ImportEpisodesNotInReleaseHelpText')}
+                  />
+                  <FormInput
+                    type={inputTypes.CHECK}
+                    name="importEpisodesNotInRelease"
+                    onChange={handleInputChange}
+                    {...settings.importEpisodesNotInRelease}
+                  />
+                </FormRow>
+
+                <FormRow size={sizes.MEDIUM}>
                   <FormLabel>{translate('ImportExtraFiles')}</FormLabel>
                   <FormInputHelpText
                     text={translate('ImportExtraFilesEpisodeHelpText')}

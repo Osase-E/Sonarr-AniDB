@@ -3,6 +3,7 @@ using FizzWare.NBuilder;
 using FluentAssertions;
 using NUnit.Framework;
 using NzbDrone.Common.Extensions;
+using NzbDrone.Core.Configuration;
 using NzbDrone.Core.Download;
 using NzbDrone.Core.History;
 using NzbDrone.Core.MediaFiles.EpisodeImport.Specifications;
@@ -118,6 +119,18 @@ namespace NzbDrone.Core.Test.MediaFiles.EpisodeImport.Specifications
             GivenHistoryForEpisodes(_episode2, _episode3);
 
             Subject.IsSatisfiedBy(_localEpisode, _downloadClientItem).Accepted.Should().BeFalse();
+        }
+
+        [Test]
+        public void should_be_accepted_if_file_episode_is_not_in_grabbed_release_when_importing_episodes_not_in_release()
+        {
+            Mocker.GetMock<IConfigService>()
+                  .SetupGet(s => s.ImportEpisodesNotInRelease)
+                  .Returns(true);
+
+            GivenHistoryForEpisodes(_episode2);
+
+            Subject.IsSatisfiedBy(_localEpisode, _downloadClientItem).Accepted.Should().BeTrue();
         }
     }
 }
