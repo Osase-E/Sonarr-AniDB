@@ -820,5 +820,78 @@ namespace NzbDrone.Core.Test.IndexerSearchTests
             allCriteria.Last().As<SingleEpisodeSearchCriteria>().SeasonNumber.Should().Be(2);
             allCriteria.Last().As<SingleEpisodeSearchCriteria>().EpisodeNumber.Should().Be(3);
         }
+
+        private List<string> WatchAnimeEpisodeSearchTitles()
+        {
+            var titles = new List<string>();
+
+            _mockIndexer.Setup(v => v.Fetch(It.IsAny<AnimeEpisodeSearchCriteria>()))
+                .Callback<AnimeEpisodeSearchCriteria>(s => titles.Add(string.Join("|", s.SceneTitles)))
+                .ReturnsAsync(new List<Parser.Model.ReleaseInfo>());
+
+            return titles;
+        }
+
+        private Episode WithAnimeEpisode(string seriesTitle)
+        {
+            _xemSeries.SeriesType = SeriesTypes.Anime;
+            _xemSeries.Title = seriesTitle;
+            _xemSeries.UseSceneNumbering = false;
+
+            WithEpisode(1, 6, null, null);
+
+            var episode = _xemEpisodes.Last();
+            episode.AbsoluteEpisodeNumber = 6;
+            episode.Series = _xemSeries;
+
+            return episode;
+        }
+
+        [Test]
+        public async Task anime_episode_search_should_drop_trailing_words_until_releases_match()
+        {
+            var episode = WithAnimeEpisode("Some Long Show Title Extra");
+            var titles = WatchAnimeEpisodeSearchTitles();
+
+            await Subject.EpisodeSearch(episode, true, false);
+
+            titles.Should().Equal("Some Long Show Title Extra", "Some Long Show Title", "Some Long Show", "Some Long");
+        }
+
+        [Test]
+        public async Task anime_episode_search_should_stop_shortening_once_a_release_matches()
+        {
+            var episode = WithAnimeEpisode("Some Long Show Title Extra");
+            var titles = WatchAnimeEpisodeSearchTitles();
+
+            Mocker.GetMock<IMakeDownloadDecision>()
+                .Setup(s => s.GetSearchDecision(It.IsAny<List<Parser.Model.ReleaseInfo>>(), It.IsAny<SearchCriteriaBase>()))
+                .Returns(() => titles.Count < 2
+                    ? new List<DownloadDecision>()
+                    : new List<DownloadDecision>
+                    {
+                        new DownloadDecision(new Parser.Model.RemoteEpisode
+                        {
+                            Series = _xemSeries,
+                            Episodes = new List<Episode> { episode },
+                            Release = new Parser.Model.ReleaseInfo { Title = "match" }
+                        })
+                    });
+
+            await Subject.EpisodeSearch(episode, true, false);
+
+            titles.Should().Equal("Some Long Show Title Extra", "Some Long Show Title");
+        }
+
+        [Test]
+        public async Task anime_episode_search_should_not_shorten_two_word_titles()
+        {
+            var episode = WithAnimeEpisode("Short Title");
+            var titles = WatchAnimeEpisodeSearchTitles();
+
+            await Subject.EpisodeSearch(episode, true, false);
+
+            titles.Should().Equal("Short Title");
+        }
     }
 }

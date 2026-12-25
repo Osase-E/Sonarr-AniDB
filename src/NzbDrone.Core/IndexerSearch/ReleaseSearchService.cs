@@ -27,6 +27,8 @@ namespace NzbDrone.Core.IndexerSearch
 
     public class ReleaseSearchService : ISearchForReleases
     {
+        private const int MaxTitleShorteningRounds = 3;
+
         private readonly IIndexerFactory _indexerFactory;
         private readonly ISceneMappingService _sceneMapping;
         private readonly ISeriesService _seriesService;
@@ -374,7 +376,31 @@ namespace NzbDrone.Core.IndexerSearch
 
             var downloadDecisions = await Dispatch(indexer => indexer.Fetch(searchSpec), searchSpec);
 
+            for (var round = 1; round <= MaxTitleShorteningRounds && !MatchesSeries(downloadDecisions, series); round++)
+            {
+                var shorterTitles = searchSpec.SceneTitles
+                    .Select(SearchTitleShortener.DropLastWord)
+                    .Where(t => t != null)
+                    .Distinct(StringComparer.InvariantCultureIgnoreCase)
+                    .ToList();
+
+                if (shorterTitles.Empty())
+                {
+                    break;
+                }
+
+                _logger.Debug("No matching releases for {0} episode {1}, searching again as: {2}", series.Title, searchSpec.AbsoluteEpisodeNumber, string.Join(", ", shorterTitles));
+
+                searchSpec.SceneTitles = shorterTitles;
+                downloadDecisions.AddRange(await Dispatch(indexer => indexer.Fetch(searchSpec), searchSpec));
+            }
+
             return DeDupeDecisions(downloadDecisions);
+        }
+
+        private static bool MatchesSeries(List<DownloadDecision> decisions, Series series)
+        {
+            return decisions.Any(d => d.RemoteEpisode?.Series?.Id == series.Id && d.RemoteEpisode.Episodes.Any());
         }
 
         private async Task<List<DownloadDecision>> SearchSpecial(Series series, List<Episode> episodes, bool monitoredOnly, bool userInvokedSearch, bool interactiveSearch)
