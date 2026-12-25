@@ -12,6 +12,7 @@ using NzbDrone.Core.Indexers.TorrentRss;
 using NzbDrone.Core.Languages;
 using NzbDrone.Core.Parser;
 using NzbDrone.Core.Parser.Model;
+using NzbDrone.Core.Qualities;
 using NzbDrone.Core.Test.Framework;
 using NzbDrone.Core.Tv;
 using NzbDrone.Core.Tv.Events;
@@ -663,6 +664,84 @@ namespace NzbDrone.Core.Test.Download.TrackedDownloads
             Subject.Handle(new SeriesAddedEvent(addedSeries));
 
             Subject.GetTrackedDownloads().First().RemoteEpisode.Series.Should().Be(series);
+        }
+
+        private TrackedDownload TrackBatchDownload(params EpisodeHistory[] history)
+        {
+            Mocker.GetMock<IHistoryService>()
+                  .Setup(s => s.FindByDownloadId("BATCH1"))
+                  .Returns(history.ToList());
+
+            var client = new DownloadClientDefinition { Id = 1, Protocol = DownloadProtocol.Torrent };
+
+            var item = new DownloadClientItem
+            {
+                Title = "[Group] Some Show",
+                DownloadId = "BATCH1",
+                DownloadClientInfo = new DownloadClientItemClientInfo { Protocol = client.Protocol, Id = client.Id, Name = client.Name }
+            };
+
+            return Subject.TrackDownload(client, item);
+        }
+
+        private static EpisodeHistory GrabbedEpisode(int episodeId)
+        {
+            return new EpisodeHistory
+            {
+                DownloadId = "BATCH1",
+                SourceTitle = "[Group] Some Show (English Title) [Dual Audio] [DVDRip] [480p]",
+                SeriesId = 7,
+                EpisodeId = episodeId,
+                EventType = EpisodeHistoryEventType.Grabbed,
+                Quality = new QualityModel(Quality.DVD),
+                Languages = [Language.Japanese],
+                Data = new Dictionary<string, string> { { EpisodeHistory.RELEASE_GROUP, "Group" } }
+            };
+        }
+
+        [Test]
+        public void should_track_unparsable_batch_download_using_grabbed_episodes()
+        {
+            var series = new Series { Id = 7, Title = "Some Show" };
+            var episodes = new List<Episode> { new Episode { Id = 1, SeasonNumber = 1 }, new Episode { Id = 2, SeasonNumber = 1 } };
+
+            Mocker.GetMock<IParsingService>()
+                  .Setup(s => s.Map(It.IsAny<ParsedEpisodeInfo>(), 7, It.Is<IEnumerable<int>>(ids => ids.OrderBy(i => i).SequenceEqual(new[] { 1, 2 }))))
+                  .Returns<ParsedEpisodeInfo, int, IEnumerable<int>>((info, _, _) => new RemoteEpisode { ParsedEpisodeInfo = info, Series = series, Episodes = episodes });
+
+            var trackedDownload = TrackBatchDownload(GrabbedEpisode(1), GrabbedEpisode(2));
+
+            trackedDownload.RemoteEpisode.Should().NotBeNull();
+            trackedDownload.RemoteEpisode.Series.Should().Be(series);
+            trackedDownload.RemoteEpisode.Episodes.Should().HaveCount(2);
+            trackedDownload.RemoteEpisode.ParsedEpisodeInfo.SeriesTitle.Should().Be("Some Show");
+            trackedDownload.RemoteEpisode.ParsedEpisodeInfo.SeasonNumbers.Should().BeEquivalentTo(new[] { 1 });
+            trackedDownload.RemoteEpisode.ParsedEpisodeInfo.Quality.Quality.Should().Be(Quality.DVD);
+            trackedDownload.RemoteEpisode.ParsedEpisodeInfo.ReleaseGroup.Should().Be("Group");
+        }
+
+        [Test]
+        public void should_leave_batch_download_unknown_when_grabbed_series_is_gone()
+        {
+            Mocker.GetMock<IParsingService>()
+                  .Setup(s => s.Map(It.IsAny<ParsedEpisodeInfo>(), It.IsAny<int>(), It.IsAny<IEnumerable<int>>()))
+                  .Returns(new RemoteEpisode { Episodes = new List<Episode>() });
+
+            var trackedDownload = TrackBatchDownload(GrabbedEpisode(1));
+
+            trackedDownload.RemoteEpisode.Should().BeNull();
+        }
+
+        [Test]
+        public void should_not_use_history_fallback_without_a_grab()
+        {
+            var imported = GrabbedEpisode(1);
+            imported.EventType = EpisodeHistoryEventType.DownloadFolderImported;
+
+            TrackBatchDownload(imported).RemoteEpisode.Should().BeNull();
+
+            Mocker.GetMock<IParsingService>()
+                  .Verify(s => s.Map(It.IsAny<ParsedEpisodeInfo>(), It.IsAny<int>(), It.IsAny<IEnumerable<int>>()), Times.Never());
         }
     }
 }

@@ -8,6 +8,7 @@ using NzbDrone.Core.CustomFormats;
 using NzbDrone.Core.Download.Aggregation;
 using NzbDrone.Core.Download.History;
 using NzbDrone.Core.History;
+using NzbDrone.Core.Languages;
 using NzbDrone.Core.Messaging.Events;
 using NzbDrone.Core.Parser;
 using NzbDrone.Core.Parser.Model;
@@ -164,6 +165,36 @@ namespace NzbDrone.Core.Download.TrackedDownloads
                                 firstHistoryItem.SeriesId,
                                 historyItems.Where(v => v.EventType == EpisodeHistoryEventType.Grabbed)
                                     .Select(h => h.EpisodeId).Distinct());
+                        }
+                    }
+
+                    // Batch releases (a whole OVA, "Title [DVD]") often have no episode numbers to parse, so after a
+                    // restart nothing ties them back to their series. The grab history already says which episodes they are.
+                    if (trackedDownload.RemoteEpisode?.Series == null && grabbedEvent != null)
+                    {
+                        var grabbedEpisodeIds = historyItems.Where(v => v.EventType == EpisodeHistoryEventType.Grabbed)
+                            .Select(h => h.EpisodeId)
+                            .Distinct()
+                            .ToList();
+
+                        var historyEpisodeInfo = new ParsedEpisodeInfo
+                        {
+                            ReleaseTitle = grabbedEvent.SourceTitle,
+                            Quality = grabbedEvent.Quality,
+                            Languages = grabbedEvent.Languages ?? new List<Language>(),
+                            ReleaseGroup = grabbedEvent.Data?.GetValueOrDefault(EpisodeHistory.RELEASE_GROUP)
+                        };
+
+                        var remoteEpisode = _parsingService.Map(historyEpisodeInfo, grabbedEvent.SeriesId, grabbedEpisodeIds);
+
+                        if (remoteEpisode.Series != null && remoteEpisode.Episodes.Any())
+                        {
+                            historyEpisodeInfo.SeriesTitle = remoteEpisode.Series.Title;
+                            historyEpisodeInfo.SeasonNumbers = remoteEpisode.Episodes.Select(e => e.SeasonNumber).Distinct().ToList();
+
+                            _logger.Debug("Matched '{0}' to {1} from its grab history", trackedDownload.DownloadItem.Title, remoteEpisode.Series.Title);
+
+                            trackedDownload.RemoteEpisode = remoteEpisode;
                         }
                     }
 
