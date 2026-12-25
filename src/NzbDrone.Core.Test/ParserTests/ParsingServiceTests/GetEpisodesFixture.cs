@@ -809,5 +809,78 @@ namespace NzbDrone.Core.Test.ParserTests.ParsingServiceTests
             Mocker.GetMock<IEpisodeService>()
                   .Verify(v => v.FindEpisode(_series.TvdbId, _parsedEpisodeInfo.SeasonNumbers.First(), _parsedEpisodeInfo.EpisodeNumbers.First()), Times.Once());
         }
+
+        private void GivenAniDbSeriesWithRegularEpisodes(int count)
+        {
+            _series.TvdbId = -15287;
+
+            var episodes = Builder<Episode>.CreateListOfSize(count + 1)
+                                           .All()
+                                           .With(e => e.SeriesId = _series.Id)
+                                           .TheFirst(count)
+                                           .With(e => e.SeasonNumber = 1)
+                                           .TheLast(1)
+                                           .With(e => e.SeasonNumber = 0)
+                                           .Build()
+                                           .ToList();
+
+            Mocker.GetMock<IEpisodeService>()
+                  .Setup(s => s.GetEpisodeBySeries(_series.Id))
+                  .Returns(episodes);
+        }
+
+        [Test]
+        public void should_use_only_episode_of_single_episode_anidb_series_when_numbers_do_not_match()
+        {
+            GivenAniDbSeriesWithRegularEpisodes(1);
+            _parsedEpisodeInfo.SeasonNumbers = [20];
+            _parsedEpisodeInfo.EpisodeNumbers = [20];
+
+            var episodes = Subject.GetEpisodes(_parsedEpisodeInfo, _series, false, null);
+
+            episodes.Should().ContainSingle().Which.SeasonNumber.Should().Be(1);
+        }
+
+        [Test]
+        public void should_use_only_episode_of_single_episode_anidb_series_when_release_has_no_season()
+        {
+            GivenAniDbSeriesWithRegularEpisodes(1);
+            _parsedEpisodeInfo.SeasonNumbers = [];
+            _parsedEpisodeInfo.EpisodeNumbers = [];
+
+            Subject.GetEpisodes(_parsedEpisodeInfo, _series, false, null).Should().ContainSingle();
+        }
+
+        [Test]
+        public void should_not_guess_episode_when_anidb_series_has_several_episodes()
+        {
+            GivenAniDbSeriesWithRegularEpisodes(2);
+            _parsedEpisodeInfo.SeasonNumbers = [20];
+            _parsedEpisodeInfo.EpisodeNumbers = [20];
+
+            Subject.GetEpisodes(_parsedEpisodeInfo, _series, false, null).Should().BeEmpty();
+        }
+
+        [Test]
+        public void should_not_guess_episode_for_special_release_of_anidb_series()
+        {
+            GivenAniDbSeriesWithRegularEpisodes(1);
+            _parsedEpisodeInfo.SeasonNumbers = [0];
+            _parsedEpisodeInfo.EpisodeNumbers = [5];
+            _parsedEpisodeInfo.Special = true;
+
+            Subject.GetEpisodes(_parsedEpisodeInfo, _series, false, null).Should().BeEmpty();
+        }
+
+        [Test]
+        public void should_not_guess_episode_for_tvdb_series_with_one_episode()
+        {
+            GivenAniDbSeriesWithRegularEpisodes(1);
+            _series.TvdbId = 15287;
+            _parsedEpisodeInfo.SeasonNumbers = [20];
+            _parsedEpisodeInfo.EpisodeNumbers = [20];
+
+            Subject.GetEpisodes(_parsedEpisodeInfo, _series, false, null).Should().BeEmpty();
+        }
     }
 }

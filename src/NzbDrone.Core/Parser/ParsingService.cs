@@ -298,13 +298,41 @@ namespace NzbDrone.Core.Parser
 
             if (parsedEpisodeInfo.SeasonNumbers.Empty())
             {
-                return new List<Episode>();
+                return GetOnlyAniDbEpisode(parsedEpisodeInfo, series);
             }
 
             return GetEpisodes(parsedEpisodeInfo, series, parsedEpisodeInfo.SeasonNumbers.First(), sceneSource, searchCriteria);
         }
 
         private List<Episode> GetEpisodes(ParsedEpisodeInfo parsedEpisodeInfo, Series series, int mappedSeasonNumber, bool sceneSource, SearchCriteriaBase searchCriteria)
+        {
+            var episodes = GetMatchingEpisodes(parsedEpisodeInfo, series, mappedSeasonNumber, sceneSource, searchCriteria);
+
+            return episodes.Any() ? episodes : GetOnlyAniDbEpisode(parsedEpisodeInfo, series);
+        }
+
+        // AniDB movies and single OVAs have one regular episode and their releases rarely carry an
+        // episode number (or a year gets read as one), so a release for such a series is that episode.
+        private List<Episode> GetOnlyAniDbEpisode(ParsedEpisodeInfo parsedEpisodeInfo, Series series)
+        {
+            if (series == null || !AniDbIds.IsAniDbSeriesId(series.TvdbId) || parsedEpisodeInfo.Special || parsedEpisodeInfo.IsDaily)
+            {
+                return new List<Episode>();
+            }
+
+            var regularEpisodes = _episodeService.GetEpisodeBySeries(series.Id).Where(e => e.SeasonNumber > 0).ToList();
+
+            if (regularEpisodes.Count != 1)
+            {
+                return new List<Episode>();
+            }
+
+            _logger.Debug("Release for single-episode AniDB series {0} has no matching episode number, using its only episode", series.Title);
+
+            return regularEpisodes;
+        }
+
+        private List<Episode> GetMatchingEpisodes(ParsedEpisodeInfo parsedEpisodeInfo, Series series, int mappedSeasonNumber, bool sceneSource, SearchCriteriaBase searchCriteria)
         {
             if (parsedEpisodeInfo.FullSeason)
             {

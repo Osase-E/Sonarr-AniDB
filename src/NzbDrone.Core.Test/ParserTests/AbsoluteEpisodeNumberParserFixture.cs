@@ -140,6 +140,7 @@ namespace NzbDrone.Core.Test.ParserTests
         [TestCase("[Dae-P9] Anime Series - 05 - S01E05 - Marrying by Contesting (BD 1080p HEVC FLAC AAC) [Dual Audio] [5BCD56B8]", "Anime Series", 5, 1, 5)]
         [TestCase("[KyokuSai] ルインズシーカー 第1章 彼方に在りし尋ね人 [1080P][WEBRip][HEVC 10bit WMA][CHS ENG]", "ルインズシーカー", 1, 0, 0)]
         [TestCase("[KyokuSai] ルインズシーカー 第2章 悲劇の義賊 [1080P][WEBRip][HEVC 10bit WMA][CHS ENG].mkv", "ルインズシーカー", 2, 0, 0)]
+        [TestCase("[KyokuSai] 搾精病棟 THE ANIMATION 第10巻 ～アマミヤオオツカ編～ [1080P][WEBRip][HEVC 10bit AAC].mkv", "搾精病棟 THE ANIMATION", 10, 0, 0)]
         [TestCase("透明人間R 第２話 [DVDRip]", "透明人間R", 2, 0, 0)]
         [TestCase("[Vanilla] 透明人間R 前編 [DVDRip]", "透明人間R", 1, 0, 0)]
         [TestCase("透明人間R 後編 (DVD 704x396 h264)", "透明人間R", 2, 0, 0)]
